@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import SearchBox from "@/components/search-box";
 import ProductCard from "@/components/product-card";
 import Link from "next/link";
@@ -11,20 +11,43 @@ import {
   Check,
   LayoutGrid,
   List,
+  Box,
+  SlidersHorizontal,
+  X,
+  MessageCircle,
 } from "lucide-react";
-import { products as allProducts, categories, config } from "@/app/assets/data";
+import { products as allProducts, categories, config, type Product } from "@/app/assets/data";
+import { useRequest } from "@/lib/request-context";
+
+function productHas3d(product: Product): boolean {
+  return product.images.some((src) => /\.(glb|gltf)$/i.test(src));
+}
 
 export default function ProductsClient() {
   const searchParams = useSearchParams();
-  const [filteredProducts, setFilteredProducts] = useState(allProducts);
-  const [selectedCategory, setSelectedCategory] = useState<string>("");
-  const [searchQuery, setSearchQuery] = useState<string>("");
+  const { openRequest } = useRequest();
+
+  const categoryParam = searchParams.get("category") || "";
+  const searchParam = searchParams.get("search") || "";
+
+  const [selectedCategory, setSelectedCategory] = useState<string>(categoryParam);
+  const [searchQuery, setSearchQuery] = useState<string>(searchParam);
   const [sortBy, setSortBy] = useState<string>(config.defaultSort);
+  const [onlyInStock, setOnlyInStock] = useState(false);
+  const [onlyWith3d, setOnlyWith3d] = useState(false);
   const [isSortOpen, setIsSortOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
+  useEffect(() => {
+    setSelectedCategory(categoryParam);
+  }, [categoryParam]);
+
+  useEffect(() => {
+    setSearchQuery(searchParam);
+  }, [searchParam]);
+
   const sortOptions = [
-    { id: "newest", label: "Newest", shortLabel: "Newest" },
+    { id: "newest", label: "Newest First", shortLabel: "Newest" },
     { id: "featured", label: "Featured First", shortLabel: "Featured" },
     { id: "price-asc", label: "Price: Low to High", shortLabel: "Price ↑" },
     { id: "price-desc", label: "Price: High to Low", shortLabel: "Price ↓" },
@@ -32,31 +55,36 @@ export default function ProductsClient() {
     { id: "name-desc", label: "Name: Z to A", shortLabel: "Z → A" },
   ];
 
-  const categoryFilter = searchParams.get("category") || "";
-  const searchFilter = searchParams.get("search") || "";
-
-  useEffect(() => {
+  const filteredProducts = useMemo(() => {
     let filtered = allProducts;
 
-    if (categoryFilter) {
-      setSelectedCategory(categoryFilter);
+    if (selectedCategory) {
       filtered = filtered.filter(
         (p) =>
           p.category.toLowerCase().replace(/\s+/g, "-") ===
-          categoryFilter.toLowerCase(),
+          selectedCategory.toLowerCase()
       );
     }
 
-    if (searchFilter) {
-      setSearchQuery(searchFilter);
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
       filtered = filtered.filter(
         (p) =>
-          p.name.toLowerCase().includes(searchFilter.toLowerCase()) ||
-          p.category.toLowerCase().includes(searchFilter.toLowerCase()),
+          p.name.toLowerCase().includes(q) ||
+          p.category.toLowerCase().includes(q) ||
+          (p.game && p.game.toLowerCase().includes(q))
       );
     }
 
-    const sorted = [...filtered].sort((a, b) => {
+    if (onlyInStock) {
+      filtered = filtered.filter((p) => !p.outOfStock);
+    }
+
+    if (onlyWith3d) {
+      filtered = filtered.filter((p) => productHas3d(p));
+    }
+
+    return [...filtered].sort((a, b) => {
       switch (sortBy) {
         case "newest":
           return allProducts.indexOf(b) - allProducts.indexOf(a);
@@ -75,32 +103,44 @@ export default function ProductsClient() {
           return 0;
       }
     });
+  }, [selectedCategory, searchQuery, sortBy, onlyInStock, onlyWith3d]);
 
-    setFilteredProducts(sorted);
-  }, [categoryFilter, searchFilter, sortBy]);
+  const syncUrl = (cat: string, q: string) => {
+    const params = new URLSearchParams();
+    if (cat) params.set("category", cat);
+    if (q.trim()) params.set("search", q.trim());
+    const qs = params.toString();
+    window.history.replaceState(null, "", qs ? `/products?${qs}` : "/products");
+  };
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
-    const params = new URLSearchParams();
-    if (query) params.set("search", query);
-    if (categoryFilter) params.set("category", categoryFilter);
-    window.history.replaceState(null, "", `/products?${params.toString()}`);
+    syncUrl(selectedCategory, query);
   };
 
   const handleCategoryChange = (category: string) => {
     setSelectedCategory(category);
-    const params = new URLSearchParams();
-    if (category) params.set("category", category);
-    if (searchQuery) params.set("search", searchQuery);
-    window.history.replaceState(null, "", `/products?${params.toString()}`);
+    syncUrl(category, searchQuery);
   };
+
+  const clearAllFilters = () => {
+    setSelectedCategory("");
+    setSearchQuery("");
+    setOnlyInStock(false);
+    setOnlyWith3d(false);
+    window.history.replaceState(null, "", "/products");
+  };
+
+  const activeCategoryObj = categories.find((c) => c.id === selectedCategory);
+  const hasActiveFilters =
+    Boolean(selectedCategory) || Boolean(searchQuery.trim()) || onlyInStock || onlyWith3d;
 
   return (
     <div>
       {/* Breadcrumb */}
       <div className="border-b border-border/60 bg-secondary/30">
         <div className="page-container py-3">
-          <nav className="flex items-center gap-1.5 text-sm">
+          <nav className="flex items-center gap-1.5 text-xs sm:text-sm">
             <Link
               href="/"
               className="text-muted-foreground hover:text-foreground smooth-transition"
@@ -112,130 +152,185 @@ export default function ProductsClient() {
               strokeWidth={1.5}
               className="text-muted-foreground/50"
             />
-            <span className="text-foreground font-medium">Products</span>
+            <span className="text-foreground font-medium">
+              {activeCategoryObj ? activeCategoryObj.name : "Catalog"}
+            </span>
           </nav>
         </div>
       </div>
 
-      <div className="py-4 sm:section-padding relative">
-        <div className="page-container relative">
-          {/* Header — compact on mobile */}
-          <div className="mb-4 sm:mb-10">
-            <h1 className="font-serif text-2xl sm:text-4xl text-foreground mb-1 sm:mb-2">
-              All Products
-            </h1>
-            <p className="text-muted-foreground text-xs sm:text-sm hidden sm:block">
-              Explore our collection of premium board game components.
-            </p>
+      <div className="py-6 sm:py-10 px-4 sm:px-6 lg:px-8">
+        <div className="page-container">
+          {/* Header */}
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6 sm:mb-8 pb-6 border-b border-border/60">
+            <div>
+              <span className="inline-block font-mono text-[11px] font-semibold uppercase tracking-widest text-primary mb-1.5">
+                Workshop Catalog
+              </span>
+              <h1 className="font-display text-3xl sm:text-4xl text-foreground mb-1.5">
+                {activeCategoryObj ? activeCategoryObj.name : "All Products"}
+              </h1>
+              <p className="text-muted-foreground text-sm max-w-xl">
+                {activeCategoryObj
+                  ? activeCategoryObj.description
+                  : "Precision 3D-printed inserts, travel cases, dice towers, and print-and-play games."}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground bg-card border border-border/70 px-3 py-2 rounded-xl self-start sm:self-auto">
+              <span>Showing</span>
+              <span className="font-bold text-foreground">
+                {filteredProducts.length}
+              </span>
+              <span>of {allProducts.length} items</span>
+            </div>
           </div>
 
-          {/* Search and Filters */}
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-8">
-            {/* Filters Sidebar — desktop only */}
-            <div className="hidden lg:block lg:col-span-1">
-              <div className="bg-card border border-border/60 rounded-xl p-5 sticky top-20 shadow-card">
-                <h3 className="text-xs font-semibold text-foreground uppercase tracking-wider mb-3 font-sans">
-                  Categories
-                </h3>
-                <div className="space-y-0.5">
-                  <button
-                    onClick={() => handleCategoryChange("")}
-                    className={`block w-full text-left px-3 py-2 rounded-lg text-sm smooth-transition ${
-                      !selectedCategory
-                        ? "bg-primary text-primary-foreground font-medium"
-                        : "text-muted-foreground hover:text-foreground hover:bg-secondary"
-                    }`}
-                  >
-                    All Products
-                  </button>
-                  {categories.map((category) => (
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 lg:gap-8">
+            {/* Desktop Sidebar */}
+            <aside className="hidden lg:block lg:col-span-1 space-y-5">
+              <div className="bg-card border border-border/70 rounded-2xl p-5 sticky top-24 shadow-card space-y-6">
+                <div>
+                  <h3 className="text-[11px] font-mono font-semibold text-foreground uppercase tracking-widest mb-3 flex items-center gap-1.5">
+                    <SlidersHorizontal size={12} className="text-primary" />
+                    Categories
+                  </h3>
+                  <div className="space-y-1">
                     <button
-                      key={category.id}
-                      onClick={() => handleCategoryChange(category.id)}
-                      className={`block w-full text-left px-3 py-2 rounded-lg text-sm smooth-transition ${
-                        selectedCategory === category.id
-                          ? "bg-primary text-primary-foreground font-medium"
-                          : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+                      onClick={() => handleCategoryChange("")}
+                      className={`flex items-center justify-between w-full text-left px-3 py-2 rounded-xl text-sm smooth-transition ${
+                        !selectedCategory
+                          ? "bg-primary text-primary-foreground font-semibold"
+                          : "text-muted-foreground hover:text-foreground hover:bg-secondary/70"
                       }`}
                     >
-                      {category.name}
+                      <span>All Products</span>
+                      <span
+                        className={`text-[11px] font-mono ${
+                          !selectedCategory
+                            ? "text-primary-foreground/80"
+                            : "text-muted-foreground"
+                        }`}
+                      >
+                        {allProducts.length}
+                      </span>
                     </button>
-                  ))}
+
+                    {categories.map((category) => {
+                      const active = selectedCategory === category.id;
+                      return (
+                        <button
+                          key={category.id}
+                          onClick={() => handleCategoryChange(category.id)}
+                          className={`flex items-center justify-between w-full text-left px-3 py-2 rounded-xl text-sm smooth-transition ${
+                            active
+                              ? "bg-primary text-primary-foreground font-semibold"
+                              : "text-muted-foreground hover:text-foreground hover:bg-secondary/70"
+                          }`}
+                        >
+                          <span className="truncate pr-2">{category.name}</span>
+                          <span
+                            className={`text-[11px] font-mono flex-shrink-0 ${
+                              active
+                                ? "text-primary-foreground/80"
+                                : "text-muted-foreground"
+                            }`}
+                          >
+                            {category.productCount}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="pt-5 border-t border-border/60 space-y-2.5">
+                  <h3 className="text-[11px] font-mono font-semibold text-foreground uppercase tracking-widest mb-2">
+                    Quick Filters
+                  </h3>
+                  <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-secondary/40 hover:bg-secondary/70 cursor-pointer smooth-transition">
+                    <span className="text-xs font-medium text-foreground">
+                      In stock only
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={onlyInStock}
+                      onChange={(e) => setOnlyInStock(e.target.checked)}
+                      className="accent-primary w-4 h-4 rounded"
+                    />
+                  </label>
+
+                  <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-secondary/40 hover:bg-secondary/70 cursor-pointer smooth-transition">
+                    <span className="text-xs font-medium text-foreground inline-flex items-center gap-1.5">
+                      <Box size={13} className="text-primary" />
+                      Interactive 3D view
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={onlyWith3d}
+                      onChange={(e) => setOnlyWith3d(e.target.checked)}
+                      className="accent-primary w-4 h-4 rounded"
+                    />
+                  </label>
+                </div>
+
+                {/* Custom Request Promo */}
+                <div className="pt-5 border-t border-border/60">
+                  <div className="rounded-xl bg-secondary/60 border border-border/60 p-4">
+                    <p className="text-xs font-semibold text-foreground mb-1">
+                      Missing a game?
+                    </p>
+                    <p className="text-[11px] text-muted-foreground leading-relaxed mb-3">
+                      Request a custom insert or color run directly via WhatsApp.
+                    </p>
+                    <button
+                      onClick={openRequest}
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground smooth-transition"
+                    >
+                      <MessageCircle size={13} />
+                      Make a Request
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
+            </aside>
 
             {/* Main Content */}
             <div className="lg:col-span-3">
-              {/* Search */}
-              <div className="mb-3 sm:mb-6">
-                <SearchBox
-                  onSearch={handleSearch}
-                  onChange={handleSearch}
-                  placeholder="Search products..."
-                />
-              </div>
-
-              {/* Mobile: Filters + Sort + View — single compact bar */}
-              <div className="lg:hidden flex items-center gap-2 mb-3">
-                <div className="flex flex-wrap gap-1.5 flex-1 min-w-0">
-                  <button
-                    onClick={() => handleCategoryChange("")}
-                    className={`px-2.5 py-1 rounded-full text-xs font-medium smooth-transition ${
-                      !selectedCategory
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-secondary text-muted-foreground hover:text-foreground border border-border/60"
-                    }`}
-                  >
-                    All
-                  </button>
-                  {categories.map((category) => (
-                    <button
-                      key={category.id}
-                      onClick={() => handleCategoryChange(category.id)}
-                      className={`px-2.5 py-1 rounded-full text-xs font-medium smooth-transition ${
-                        selectedCategory === category.id
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-secondary text-muted-foreground hover:text-foreground border border-border/60"
-                      }`}
-                    >
-                      {category.name}
-                    </button>
-                  ))}
+              {/* Search & Controls Bar */}
+              <div className="flex flex-col sm:flex-row gap-3 mb-4">
+                <div className="flex-1">
+                  <SearchBox
+                    value={searchQuery}
+                    onSearch={handleSearch}
+                    onChange={handleSearch}
+                    placeholder="Filter by game, insert, or keyword..."
+                  />
                 </div>
-              </div>
 
-              {/* Sort & Results Count Bar */}
-              <div className="flex items-center justify-between mb-3 sm:mb-5">
-                <p className="text-xs text-muted-foreground">
-                  {filteredProducts.length} product
-                  {filteredProducts.length !== 1 ? "s" : ""}
-                </p>
-
-                <div className="flex items-center gap-1.5 sm:gap-2">
-                  {/* View Toggle — mobile only */}
-                  <div className="flex sm:hidden border border-border/60 rounded-lg overflow-hidden shadow-card">
+                <div className="flex items-center gap-2 self-end sm:self-auto">
+                  {/* View Toggle */}
+                  <div className="flex border border-border/70 rounded-xl overflow-hidden bg-card shadow-card">
                     <button
                       onClick={() => setViewMode("grid")}
-                      className={`p-1.5 smooth-transition ${
+                      className={`p-2.5 smooth-transition ${
                         viewMode === "grid"
                           ? "bg-primary text-primary-foreground"
-                          : "bg-card text-muted-foreground hover:text-foreground"
+                          : "text-muted-foreground hover:text-foreground"
                       }`}
                       aria-label="Grid view"
                     >
-                      <LayoutGrid size={13} strokeWidth={2} />
+                      <LayoutGrid size={15} strokeWidth={2} />
                     </button>
                     <button
                       onClick={() => setViewMode("list")}
-                      className={`p-1.5 smooth-transition ${
+                      className={`p-2.5 smooth-transition ${
                         viewMode === "list"
                           ? "bg-primary text-primary-foreground"
-                          : "bg-card text-muted-foreground hover:text-foreground"
+                          : "text-muted-foreground hover:text-foreground"
                       }`}
                       aria-label="List view"
                     >
-                      <List size={13} strokeWidth={2} />
+                      <List size={15} strokeWidth={2} />
                     </button>
                   </div>
 
@@ -244,12 +339,12 @@ export default function ProductsClient() {
                     <button
                       onClick={() => setIsSortOpen(!isSortOpen)}
                       onBlur={() => setTimeout(() => setIsSortOpen(false), 150)}
-                      className="flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 sm:gap-2 text-xs sm:text-sm text-muted-foreground hover:text-foreground bg-card border border-border/60 rounded-lg hover:bg-secondary smooth-transition shadow-card"
+                      className="flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm text-foreground bg-card border border-border/70 rounded-xl hover:bg-secondary smooth-transition shadow-card"
                     >
                       <ArrowUpDown
-                        size={13}
+                        size={14}
                         strokeWidth={1.75}
-                        className="flex-shrink-0 sm:[&]:w-3.5 sm:[&]:h-3.5"
+                        className="text-primary flex-shrink-0"
                       />
                       <span className="font-medium sm:hidden">
                         {sortOptions.find((o) => o.id === sortBy)?.shortLabel}
@@ -260,7 +355,7 @@ export default function ProductsClient() {
                     </button>
 
                     {isSortOpen && (
-                      <div className="absolute right-0 top-full mt-1.5 w-52 bg-card border border-border/60 rounded-xl shadow-lg z-20 py-1.5 animate-in fade-in slide-in-from-top-1 duration-150">
+                      <div className="absolute right-0 top-full mt-1.5 w-52 bg-popover border border-border rounded-2xl shadow-elevated z-20 py-1.5 animate-in fade-in slide-in-from-top-1 duration-150">
                         {sortOptions.map((option) => (
                           <button
                             key={option.id}
@@ -270,7 +365,7 @@ export default function ProductsClient() {
                             }}
                             className={`flex items-center justify-between w-full px-3.5 py-2 text-sm smooth-transition ${
                               sortBy === option.id
-                                ? "text-primary font-medium bg-primary/5"
+                                ? "text-primary font-semibold bg-primary/10"
                                 : "text-muted-foreground hover:text-foreground hover:bg-secondary"
                             }`}
                           >
@@ -278,7 +373,7 @@ export default function ProductsClient() {
                             {sortBy === option.id && (
                               <Check
                                 size={14}
-                                strokeWidth={2}
+                                strokeWidth={2.5}
                                 className="text-primary"
                               />
                             )}
@@ -290,44 +385,152 @@ export default function ProductsClient() {
                 </div>
               </div>
 
+              {/* Mobile Category & Filter Chips */}
+              <div className="lg:hidden flex flex-wrap items-center gap-1.5 mb-4">
+                <button
+                  onClick={() => handleCategoryChange("")}
+                  className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold smooth-transition ${
+                    !selectedCategory
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-card text-muted-foreground border border-border/70"
+                  }`}
+                >
+                  All ({allProducts.length})
+                </button>
+                {categories.map((category) => (
+                  <button
+                    key={category.id}
+                    onClick={() => handleCategoryChange(category.id)}
+                    className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold smooth-transition ${
+                      selectedCategory === category.id
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-card text-muted-foreground border border-border/70"
+                    }`}
+                  >
+                    {category.name}
+                  </button>
+                ))}
+                <button
+                  onClick={() => setOnlyInStock(!onlyInStock)}
+                  className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold smooth-transition border ${
+                    onlyInStock
+                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
+                      : "bg-card text-muted-foreground border-border/70"
+                  }`}
+                >
+                  In Stock
+                </button>
+                <button
+                  onClick={() => setOnlyWith3d(!onlyWith3d)}
+                  className={`flex-shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold smooth-transition border ${
+                    onlyWith3d
+                      ? "bg-primary/15 text-primary border-primary/30"
+                      : "bg-card text-muted-foreground border-border/70"
+                  }`}
+                >
+                  <Box size={11} /> 3D
+                </button>
+              </div>
+
+              {/* Active Filters Summary */}
+              {hasActiveFilters && (
+                <div className="flex flex-wrap items-center gap-2 mb-5">
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
+                    Active:
+                  </span>
+                  {activeCategoryObj && (
+                    <button
+                      onClick={() => handleCategoryChange("")}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-primary/10 text-primary hover:bg-primary/15"
+                    >
+                      {activeCategoryObj.name}
+                      <X size={12} />
+                    </button>
+                  )}
+                  {searchQuery.trim() && (
+                    <button
+                      onClick={() => handleSearch("")}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-secondary text-foreground hover:bg-secondary/80"
+                    >
+                      &ldquo;{searchQuery}&rdquo;
+                      <X size={12} />
+                    </button>
+                  )}
+                  {onlyInStock && (
+                    <button
+                      onClick={() => setOnlyInStock(false)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-secondary text-foreground"
+                    >
+                      In stock only
+                      <X size={12} />
+                    </button>
+                  )}
+                  {onlyWith3d && (
+                    <button
+                      onClick={() => setOnlyWith3d(false)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-secondary text-foreground"
+                    >
+                      Has 3D model
+                      <X size={12} />
+                    </button>
+                  )}
+                  <button
+                    onClick={clearAllFilters}
+                    className="text-xs font-semibold text-muted-foreground hover:text-foreground ml-1"
+                  >
+                    Reset all
+                  </button>
+                </div>
+              )}
+
               {/* Results */}
               {filteredProducts.length > 0 ? (
-                <div>
-                  <div
-                    className={
-                      viewMode === "list"
-                        ? "flex flex-col gap-3 sm:grid sm:grid-cols-2 xl:grid-cols-3 sm:gap-5"
-                        : "grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-5"
-                    }
-                  >
-                    {filteredProducts.map((product) => (
-                      <ProductCard
-                        key={product.id}
-                        id={product.id}
-                        name={product.name}
-                        price={product.price}
-                        image={product.image}
-                        category={product.category}
-                        outOfStock={product.outOfStock}
-                        variant={viewMode === "list" ? "list" : "grid"}
-                      />
-                    ))}
-                  </div>
+                <div
+                  className={
+                    viewMode === "list"
+                      ? "flex flex-col gap-3"
+                      : "grid grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-5"
+                  }
+                >
+                  {filteredProducts.map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      id={product.id}
+                      name={product.name}
+                      price={product.price}
+                      image={product.image}
+                      category={product.category}
+                      outOfStock={product.outOfStock}
+                      has3d={productHas3d(product)}
+                      customizable={Boolean(product.customizable)}
+                      variant={viewMode === "list" ? "list" : "grid"}
+                    />
+                  ))}
                 </div>
               ) : (
-                <div className="text-center py-20">
-                  <p className="text-muted-foreground text-sm mb-4">
-                    No products found matching your criteria.
+                <div className="rounded-3xl border border-border/70 bg-card text-center py-16 px-6 shadow-card">
+                  <p className="font-display text-xl text-foreground mb-2">
+                    No matching items found
                   </p>
-                  <button
-                    onClick={() => {
-                      handleCategoryChange("");
-                      handleSearch("");
-                    }}
-                    className="text-primary hover:text-primary/80 text-sm font-medium smooth-transition"
-                  >
-                    Clear filters
-                  </button>
+                  <p className="text-muted-foreground text-sm mb-6 max-w-md mx-auto">
+                    Try clearing your filters or send us a custom print request
+                    for the board game you&apos;re looking for.
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      onClick={clearAllFilters}
+                      className="px-4 py-2 rounded-xl text-sm font-semibold bg-secondary text-foreground hover:bg-secondary/80 smooth-transition"
+                    >
+                      Clear all filters
+                    </button>
+                    <button
+                      onClick={openRequest}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 smooth-transition"
+                    >
+                      <MessageCircle size={15} />
+                      Request Custom Order
+                    </button>
+                  </div>
                 </div>
               )}
             </div>

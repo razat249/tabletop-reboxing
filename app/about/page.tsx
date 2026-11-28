@@ -1,5 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import {
+  Printer,
+  Truck,
+  Palette,
+  MessageCircle,
+  ArrowRight,
+  Layers,
+} from "lucide-react";
 
 export const metadata: Metadata = {
   title: "About Us",
@@ -14,55 +22,102 @@ export const metadata: Metadata = {
   alternates: { canonical: "https://tabletopreboxing.shop/about" },
 };
 
+const highlights = [
+  {
+    icon: Printer,
+    title: "In-House 3D Printing",
+    description:
+      "Every insert, dice tower, and token tray is printed in-house using durable PLA and inspected piece by piece before dispatch.",
+  },
+  {
+    icon: Layers,
+    title: "Sleeved & Expansion Ready",
+    description:
+      "We adapt designs for card sleeves, deluxe tokens, and expansions so your entire collection packs cleanly with flush lids.",
+  },
+  {
+    icon: Palette,
+    title: "Custom Colorways",
+    description:
+      "Pick from our workshop filament palette or request multi-color player trays to match your game's table aesthetic.",
+  },
+  {
+    icon: Truck,
+    title: "Pan-India Shipping",
+    description:
+      "Packed carefully in protective boxes and dispatched within 4–5 business days with tracking across India.",
+  },
+];
+
 export default function AboutPage() {
   return (
     <div className="section-padding">
-      <div className="page-container max-w-2xl">
-        <h1 className="font-serif text-3xl sm:text-4xl text-foreground mb-6">
-          About Tabletop Re-Boxing
-        </h1>
-
-        <div className="prose prose-neutral dark:prose-invert max-w-none space-y-6 text-muted-foreground">
-          <p className="leading-relaxed">
+      <div className="page-container max-w-4xl">
+        <div className="mb-10">
+          <span className="inline-block font-mono text-[11px] font-semibold uppercase tracking-widest text-primary mb-2">
+            The Workshop
+          </span>
+          <h1 className="font-display text-3xl sm:text-5xl text-foreground mb-4">
+            About Tabletop Re-Boxing
+          </h1>
+          <p className="text-base sm:text-lg text-muted-foreground max-w-2xl leading-relaxed">
             We design and 3D-print board game inserts, organizers, dice towers,
             premium print-and-play games, and travel boxes in India. Every piece
-            is made to fit your games so setup is faster and storage stays tidy.
-          </p>
-
-          <h2 className="text-lg font-semibold text-foreground mt-8">
-            How we make them
-          </h2>
-          <p className="leading-relaxed">
-            Our inserts are printed in-house with quality PLA, then checked
-            before shipping. We offer custom colours and can adapt designs for
-            expansions or different card sizes. If you don’t see a game listed,
-            use the Request option — we often add new products based on what
-            you ask for.
-          </p>
-
-          <h2 className="text-lg font-semibold text-foreground mt-8">
-            Shipping in India
-          </h2>
-          <p className="leading-relaxed">
-            We ship across India. Orders are packed carefully and typically
-            dispatched within a few days. You can reach us by email or WhatsApp
-            for any questions about your order or a custom request.
+            is made so setup takes seconds and cleanup feels effortless.
           </p>
         </div>
 
-        <div className="mt-10 flex flex-wrap gap-4">
-          <Link
-            href="/products"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:text-primary/80"
-          >
-            Browse all products
-          </Link>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
-          >
-            Back to home
-          </Link>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 mb-10">
+          {highlights.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.title}
+                className="rounded-2xl border border-border/70 bg-card p-6 shadow-card"
+              >
+                <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-4">
+                  <Icon size={19} strokeWidth={2} />
+                </div>
+                <h2 className="font-display text-lg text-foreground mb-2">
+                  {item.title}
+                </h2>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {item.description}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="rounded-3xl bg-card border border-border/80 p-6 sm:p-8 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div>
+            <h2 className="font-display text-2xl text-foreground mb-2">
+              Have a specific game in mind?
+            </h2>
+            <p className="text-sm text-muted-foreground max-w-lg leading-relaxed">
+              Many of our catalog designs started as player requests. Reach out
+              directly on WhatsApp or email to discuss custom sizes or new
+              titles.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3 flex-shrink-0">
+            <a
+              href="https://wa.me/917014186406"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 smooth-transition"
+            >
+              <MessageCircle size={16} />
+              WhatsApp Us
+            </a>
+            <Link
+              href="/products"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-secondary text-foreground text-sm font-semibold hover:bg-secondary/80 smooth-transition"
+            >
+              Browse Catalog
+              <ArrowRight size={15} />
+            </Link>
+          </div>
         </div>
       </div>
     </div>

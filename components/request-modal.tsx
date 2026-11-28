@@ -57,53 +57,48 @@ export default function RequestModal({ isOpen, onClose }: RequestModalProps) {
   };
 
   const inputClasses =
-    "w-full px-3.5 py-2.5 bg-background border border-border rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/40 smooth-transition";
+    "w-full px-3.5 py-2.5 bg-card border border-border rounded-xl text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/50 smooth-transition";
 
   return (
     <div className="fixed inset-0 z-[100] flex items-end sm:items-center sm:justify-center sm:p-4">
-      {/* Backdrop */}
       <div
         className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
         onClick={onClose}
       />
 
-      {/* Modal */}
       <div className="relative bg-background w-full max-h-[85dvh] sm:max-h-[90dvh] sm:max-w-md sm:border sm:border-border sm:rounded-2xl sm:shadow-2xl flex flex-col rounded-t-2xl sm:rounded-2xl animate-in slide-in-from-bottom-4 sm:zoom-in-95 fade-in duration-200">
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 pt-5 pb-4 sm:px-6 sm:pt-6 border-b border-border/60">
+        <div className="flex items-center justify-between px-5 pt-5 pb-4 sm:px-6 sm:pt-6 border-b border-border/70">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-emerald-50 rounded-full flex items-center justify-center">
+            <div className="w-10 h-10 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex items-center justify-center">
               <MessageCircle
                 size={18}
-                className="text-emerald-600"
-                strokeWidth={1.75}
+                className="text-emerald-600 dark:text-emerald-400"
+                strokeWidth={2}
               />
             </div>
             <div>
-              <h2 className="font-serif text-lg text-foreground">
-                Custom Request
+              <h2 className="font-display text-lg text-foreground">
+                Custom Print Request
               </h2>
               <p className="text-[11px] text-muted-foreground">
-                Tell us what you need — he&apos;ll make it happen
+                Tell us what you need — we&apos;ll craft it to fit
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg smooth-transition"
+            className="p-2 text-muted-foreground hover:text-foreground hover:bg-secondary rounded-xl smooth-transition"
             aria-label="Close"
           >
             <X size={18} strokeWidth={1.75} />
           </button>
         </div>
 
-        {/* Form */}
         <form
           onSubmit={handleSubmit}
           className="flex flex-col flex-1 overflow-hidden"
         >
           <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6 space-y-4">
-            {/* Name */}
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1.5">
                 Your Name
@@ -117,7 +112,6 @@ export default function RequestModal({ isOpen, onClose }: RequestModalProps) {
               />
             </div>
 
-            {/* Category */}
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1.5">
                 Category
@@ -140,7 +134,6 @@ export default function RequestModal({ isOpen, onClose }: RequestModalProps) {
               </select>
             </div>
 
-            {/* Message */}
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1.5">
                 What are you looking for?
@@ -150,30 +143,28 @@ export default function RequestModal({ isOpen, onClose }: RequestModalProps) {
                 onChange={(e) => setMessage(e.target.value)}
                 required
                 rows={4}
-                placeholder="Describe what you need — e.g. a custom insert for Catan, specific color, quantity, or any special requirements..."
+                placeholder="Describe what you need — e.g. a custom insert for Catan, specific filament color, sleeved cards, or quantity..."
                 className={`${inputClasses} resize-none`}
               />
             </div>
 
-            {/* WhatsApp note */}
-            <div className="flex items-start gap-2 bg-emerald-50 border border-emerald-200/60 rounded-lg px-3 py-2">
+            <div className="flex items-start gap-2.5 bg-emerald-500/10 border border-emerald-500/25 rounded-xl px-3.5 py-2.5">
               <MessageCircle
-                size={13}
-                className="text-emerald-600 mt-0.5 flex-shrink-0"
+                size={14}
+                className="text-emerald-600 dark:text-emerald-400 mt-0.5 flex-shrink-0"
                 strokeWidth={2}
               />
-              <p className="text-[11px] text-emerald-700 leading-relaxed">
-                This will open WhatsApp with your request details pre-filled. We
-                typically respond within a few hours.
+              <p className="text-[11px] text-emerald-800 dark:text-emerald-200 leading-relaxed">
+                Opens WhatsApp with your request pre-filled. We usually reply
+                within a few hours.
               </p>
             </div>
           </div>
 
-          {/* Sticky Submit */}
-          <div className="flex-shrink-0 border-t border-border bg-background px-5 py-4 sm:px-6 sm:rounded-b-2xl">
+          <div className="flex-shrink-0 border-t border-border/80 bg-background px-5 py-4 sm:px-6 sm:rounded-b-2xl">
             <button
               type="submit"
-              className="w-full bg-[#25D366] text-white py-3 rounded-lg text-sm font-medium hover:bg-[#20bd5a] smooth-transition flex items-center justify-center gap-2"
+              className="w-full bg-[#25D366] text-white py-3 rounded-xl text-sm font-semibold hover:bg-[#20bd5a] smooth-transition flex items-center justify-center gap-2 shadow-sm"
             >
               <Send size={15} strokeWidth={2} />
               Send via WhatsApp

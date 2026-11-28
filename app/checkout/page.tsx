@@ -8,17 +8,20 @@ import {
   Check,
   ChevronRight,
   Lock,
-  QrCode,
   MessageCircle,
   Mail,
   Clock,
   ShieldCheck,
   Phone,
   ShoppingBag,
+  Copy,
+  Info,
+  AlertTriangle,
+  Wrench,
+  AlertOctagon,
 } from "lucide-react";
 import { phonepeQr } from "@/app/assets/images";
 import { config } from "@/app/assets/data";
-import { Info, AlertTriangle, Wrench, AlertOctagon } from "lucide-react";
 
 const FREE_SHIPPING_THRESHOLD = 1000;
 const SHIPPING_CHARGE = 120;
@@ -26,6 +29,7 @@ const SHIPPING_CHARGE = 120;
 const EMAILJS_SERVICE_ID = "service_k00i427";
 const EMAILJS_TEMPLATE_ID = "template_order";
 const EMAILJS_PUBLIC_KEY = "A5xzuca3qOi9L7JUT";
+const UPI_ID = "tabletop-reboxing@ybl";
 
 function formatINR(amount: number): string {
   return `₹${amount.toLocaleString("en-IN")}`;
@@ -51,6 +55,8 @@ function PaymentModal({
   onCancel: () => void;
   isProcessing: boolean;
 }) {
+  const [copied, setCopied] = useState(false);
+
   useEffect(() => {
     document.body.style.overflow = "hidden";
     return () => {
@@ -58,19 +64,25 @@ function PaymentModal({
     };
   }, []);
 
+  const handleCopyUpi = async () => {
+    try {
+      await navigator.clipboard.writeText(UPI_ID);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Clipboard blocked
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-[100] flex items-end sm:items-center sm:justify-center sm:p-4">
-      {/* Backdrop */}
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200" />
 
-      {/* Modal — full screen on mobile, centered card on desktop */}
       <div className="relative bg-background w-full h-dvh sm:h-auto sm:max-h-[90dvh] sm:max-w-md sm:border sm:border-border sm:rounded-2xl sm:shadow-2xl flex flex-col animate-in slide-in-from-bottom-4 sm:zoom-in-95 fade-in duration-200">
-        {/* Scrollable content */}
-        <div className="flex-1 overflow-y-auto px-5 pt-5 pb-4 sm:px-8 sm:pt-6 sm:pb-5">
-          {/* Header — compact row */}
+        <div className="flex-1 overflow-y-auto px-5 pt-5 pb-4 sm:px-7 sm:pt-6 sm:pb-5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="font-serif text-xl text-foreground">
+              <h2 className="font-display text-xl text-foreground">
                 Complete Payment
               </h2>
               <p className="text-xs text-muted-foreground mt-0.5">
@@ -78,112 +90,163 @@ function PaymentModal({
               </p>
             </div>
             <div className="text-right">
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">
+              <p className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider font-medium">
                 Total
               </p>
-              <p className="text-xl font-semibold text-foreground tabular-nums">
+              <p className="text-xl font-mono font-bold text-foreground tabular-nums">
                 {formatINR(total)}
               </p>
             </div>
           </div>
 
-          {/* Trust message */}
-          <div className="bg-emerald-50 border border-emerald-200/60 rounded-lg px-3.5 py-2.5 mb-3 space-y-1.5">
+          <div className="bg-emerald-500/10 border border-emerald-500/25 rounded-xl px-3.5 py-2.5 mb-3 space-y-1.5">
             <div className="flex items-center gap-1.5">
-              <Lock size={12} className="text-emerald-600 flex-shrink-0" strokeWidth={2.5} />
-              <p className="text-[11px] text-emerald-800 font-medium">
+              <Lock
+                size={12}
+                className="text-emerald-600 dark:text-emerald-400 flex-shrink-0"
+                strokeWidth={2.5}
+              />
+              <p className="text-[11px] text-emerald-800 dark:text-emerald-200 font-semibold">
                 Your payment is safe with us
               </p>
             </div>
-            <p className="text-[11px] text-emerald-700/80 leading-relaxed">
-              We personally confirm every order via WhatsApp and email within a few hours. Your items are carefully handcrafted and shipped within 4-5 business days with tracking.
+            <p className="text-[11px] text-emerald-800/80 dark:text-emerald-200/80 leading-relaxed">
+              We personally confirm every order via WhatsApp and email within a
+              few hours. Handcrafted and shipped within 4–5 business days with
+              tracking.
             </p>
-            <p className="text-[11px] text-emerald-700/80 leading-relaxed">
-              Have any concerns? We&apos;re just a message away at{" "}
+            <p className="text-[11px] text-emerald-800/80 dark:text-emerald-200/80 leading-relaxed">
+              Questions? Message{" "}
               <a
                 href="https://wa.me/917014186406"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-medium text-emerald-700 underline underline-offset-2"
+                className="font-semibold text-emerald-700 dark:text-emerald-300 underline underline-offset-2"
               >
                 +91 70141 86406
               </a>
-              {" "}— happy to help before, during, or after your purchase.
             </p>
           </div>
 
-          {/* Site-wide banner notice */}
-          {config.banner?.message && (() => {
-            const bannerIcons = { info: Info, warning: AlertTriangle, maintenance: Wrench, critical: AlertOctagon } as const;
-            const bannerColors = { info: "bg-blue-50 border-blue-200/60 text-blue-800", warning: "bg-amber-50 border-amber-200/60 text-amber-800", maintenance: "bg-purple-50 border-purple-200/60 text-purple-800", critical: "bg-red-50 border-red-200/60 text-red-800" } as const;
-            const type = config.banner.type ?? "info";
-            const BannerIcon = bannerIcons[type] ?? Info;
-            const colors = bannerColors[type] ?? bannerColors.info;
-            return (
-              <div className={`${colors} border rounded-lg px-3.5 py-2.5 mb-3 flex items-start gap-2`}>
-                <BannerIcon size={14} className="flex-shrink-0 mt-0.5" strokeWidth={2.5} />
-                <p className="text-[11px] leading-relaxed font-medium">{config.banner.message}</p>
-              </div>
-            );
-          })()}
+          {config.banner?.message &&
+            (() => {
+              const bannerIcons = {
+                info: Info,
+                warning: AlertTriangle,
+                maintenance: Wrench,
+                critical: AlertOctagon,
+              } as const;
+              const bannerColors = {
+                info: "bg-blue-500/10 border-blue-500/25 text-blue-700 dark:text-blue-300",
+                warning:
+                  "bg-amber-500/10 border-amber-500/25 text-amber-800 dark:text-amber-300",
+                maintenance:
+                  "bg-purple-500/10 border-purple-500/25 text-purple-800 dark:text-purple-300",
+                critical:
+                  "bg-red-500/10 border-red-500/25 text-red-800 dark:text-red-300",
+              } as const;
+              const type = config.banner.type ?? "info";
+              const BannerIcon = bannerIcons[type] ?? Info;
+              const bannerClass = bannerColors[type] ?? bannerColors.info;
+              return (
+                <div
+                  className={`${bannerClass} border rounded-xl px-3.5 py-2.5 mb-3 flex items-start gap-2`}
+                >
+                  <BannerIcon
+                    size={14}
+                    className="flex-shrink-0 mt-0.5"
+                    strokeWidth={2.5}
+                  />
+                  <p className="text-[11px] leading-relaxed font-medium">
+                    {config.banner.message}
+                  </p>
+                </div>
+              );
+            })()}
 
-          {/* UPI Pay Link */}
-          <a
-            href={`upi://pay?pa=tabletop-reboxing@ybl&am=${total}&cu=INR`}
-            className="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg text-sm font-medium smooth-transition mb-3 bg-primary/10 backdrop-blur-md text-primary border border-primary/20 shadow-sm hover:bg-primary/15 hover:shadow-md"
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
-              <rect x="2" y="5" width="20" height="14" rx="2" />
-              <path d="M2 10h20" />
-            </svg>
-            Pay via UPI
-          </a>
+          <div className="flex gap-2 mb-3">
+            <a
+              href={`upi://pay?pa=${UPI_ID}&am=${total}&cu=INR`}
+              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold smooth-transition bg-primary/10 text-primary border border-primary/25 hover:bg-primary/15"
+            >
+              Pay via UPI App
+            </a>
+            <button
+              type="button"
+              onClick={handleCopyUpi}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-mono font-semibold bg-secondary text-foreground border border-border hover:bg-secondary/80 smooth-transition"
+              title="Copy UPI ID"
+            >
+              {copied ? (
+                <>
+                  <Check size={13} className="text-emerald-600" />
+                  Copied
+                </>
+              ) : (
+                <>
+                  <Copy size={13} />
+                  UPI ID
+                </>
+              )}
+            </button>
+          </div>
 
-          {/* Divider */}
           <div className="flex items-center gap-3 mb-3">
             <div className="flex-1 border-t border-border/60" />
-            <span className="text-[11px] text-muted-foreground font-medium">or scan QR</span>
+            <span className="text-[11px] font-mono text-muted-foreground">
+              or scan QR
+            </span>
             <div className="flex-1 border-t border-border/60" />
           </div>
 
-          {/* QR Code */}
           <div className="flex justify-center mb-4">
-            <div className="bg-white rounded-xl p-2 border border-border/40 shadow-sm">
+            <div className="bg-white rounded-2xl p-2.5 border border-border shadow-card">
               <Image
                 src={phonepeQr}
                 alt="Scan to pay via UPI"
-                width={200}
-                height={200}
-                className="rounded-lg"
+                width={196}
+                height={196}
+                className="rounded-xl"
                 priority
               />
             </div>
           </div>
 
-          {/* Important Notes — compact */}
-          <div className="bg-secondary/40 rounded-lg px-3.5 py-3 space-y-2">
+          <div className="bg-secondary/50 border border-border/60 rounded-xl px-3.5 py-3 space-y-2">
             <div className="flex gap-2 items-start">
-              <ShieldCheck size={13} className="text-primary mt-0.5 flex-shrink-0" strokeWidth={2} />
+              <ShieldCheck
+                size={13}
+                className="text-primary mt-0.5 flex-shrink-0"
+                strokeWidth={2}
+              />
               <p className="text-[11px] text-muted-foreground leading-relaxed">
                 Order ships after payment confirmation (within a few hours).
               </p>
             </div>
             <div className="flex gap-2 items-start">
-              <Clock size={13} className="text-primary mt-0.5 flex-shrink-0" strokeWidth={2} />
+              <Clock
+                size={13}
+                className="text-primary mt-0.5 flex-shrink-0"
+                strokeWidth={2}
+              />
               <p className="text-[11px] text-muted-foreground leading-relaxed">
                 Confirmation via email &amp; WhatsApp within{" "}
-                <span className="font-medium text-foreground">1-3 hours</span>.
+                <span className="font-semibold text-foreground">1–3 hours</span>.
               </p>
             </div>
             <div className="flex gap-2 items-start">
-              <MessageCircle size={13} className="text-primary mt-0.5 flex-shrink-0" strokeWidth={2} />
+              <MessageCircle
+                size={13}
+                className="text-primary mt-0.5 flex-shrink-0"
+                strokeWidth={2}
+              />
               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Questions? WhatsApp us at{" "}
+                Questions? WhatsApp{" "}
                 <a
                   href="https://wa.me/917014186406"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-medium text-primary hover:text-primary/80 smooth-transition"
+                  className="font-semibold text-primary hover:underline"
                 >
                   +91 70141 86406
                 </a>
@@ -192,12 +255,11 @@ function PaymentModal({
           </div>
         </div>
 
-        {/* Sticky Action Buttons */}
-        <div className="flex-shrink-0 border-t border-border bg-background px-5 py-3 sm:px-6 sm:py-4 space-y-2 sm:rounded-b-2xl">
+        <div className="flex-shrink-0 border-t border-border bg-background px-5 py-3.5 sm:px-6 space-y-2 sm:rounded-b-2xl">
           <button
             onClick={onConfirmPayment}
             disabled={isProcessing}
-            className="w-full bg-primary text-primary-foreground py-3 rounded-lg text-sm font-medium hover:bg-primary/90 smooth-transition disabled:opacity-60 flex items-center justify-center gap-2"
+            className="w-full bg-primary text-primary-foreground py-3 rounded-xl text-sm font-semibold hover:bg-primary/90 smooth-transition disabled:opacity-60 flex items-center justify-center gap-2 shadow-glow"
           >
             {isProcessing ? (
               <>
@@ -206,7 +268,7 @@ function PaymentModal({
               </>
             ) : (
               <>
-                <Check size={16} strokeWidth={2} />
+                <Check size={16} strokeWidth={2.5} />
                 I&apos;ve Completed the Payment
               </>
             )}
@@ -215,7 +277,7 @@ function PaymentModal({
           {!isProcessing && (
             <button
               onClick={onCancel}
-              className="w-full py-2.5 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-secondary smooth-transition"
+              className="w-full py-2.5 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-secondary smooth-transition"
             >
               Cancel Order
             </button>
@@ -240,77 +302,68 @@ function OrderConfirmed({
   return (
     <div className="min-h-[60vh] flex items-center justify-center px-4 py-12">
       <div className="max-w-lg w-full">
-        {/* Success Icon */}
         <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-5">
-            <Check size={28} className="text-emerald-600" strokeWidth={2} />
+          <div className="w-16 h-16 bg-emerald-500/10 border border-emerald-500/25 rounded-2xl flex items-center justify-center mx-auto mb-5">
+            <Check
+              size={28}
+              className="text-emerald-600 dark:text-emerald-400"
+              strokeWidth={2.25}
+            />
           </div>
-          <h1 className="font-serif text-3xl sm:text-4xl text-foreground mb-2">
+          <h1 className="font-display text-3xl sm:text-4xl text-foreground mb-2">
             Thank You, {customerName}!
           </h1>
           <p className="text-sm text-muted-foreground">
             Your order{" "}
-            <span className="font-semibold text-foreground">{orderId}</span> has
-            been placed successfully.
+            <span className="font-mono font-semibold text-foreground">
+              {orderId}
+            </span>{" "}
+            has been placed successfully.
           </p>
         </div>
 
-        {/* Order Details Card */}
-        <div className="bg-card border border-border/60 rounded-xl p-5 sm:p-6 shadow-card mb-6">
-          <h2 className="text-xs font-semibold text-foreground uppercase tracking-wider mb-4 font-sans">
+        <div className="bg-card border border-border/70 rounded-2xl p-5 sm:p-6 shadow-card mb-5">
+          <h2 className="text-[11px] font-mono font-semibold text-foreground uppercase tracking-widest mb-4">
             What Happens Next
           </h2>
           <div className="space-y-4">
-            <div className="flex gap-3 items-start">
-              <div className="w-7 h-7 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
-                <span className="text-xs font-semibold text-primary">1</span>
+            {[
+              {
+                step: "1",
+                title: "Payment Verification",
+                desc: "We'll verify your UPI payment. This usually takes just a few hours.",
+              },
+              {
+                step: "2",
+                title: "Order Confirmation & Printing",
+                desc: "Once confirmed, we prepare and quality-check your items in-house.",
+              },
+              {
+                step: "3",
+                title: "Shipping & Delivery",
+                desc: "Packed carefully and shipped within 4–5 business days with tracking.",
+              },
+            ].map((item) => (
+              <div key={item.step} className="flex gap-3 items-start">
+                <div className="w-7 h-7 bg-primary/10 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <span className="text-xs font-mono font-bold text-primary">
+                    {item.step}
+                  </span>
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-foreground mb-0.5">
+                    {item.title}
+                  </p>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    {item.desc}
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className="text-sm font-medium text-foreground mb-0.5">
-                  Payment Verification
-                </p>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  We&apos;ll verify your UPI payment. This usually takes just a
-                  few hours.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex gap-3 items-start">
-              <div className="w-7 h-7 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
-                <span className="text-xs font-semibold text-primary">2</span>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-foreground mb-0.5">
-                  Order Confirmation
-                </p>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Once confirmed, we&apos;ll start preparing your items with
-                  care and attention to detail.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex gap-3 items-start">
-              <div className="w-7 h-7 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
-                <span className="text-xs font-semibold text-primary">3</span>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-foreground mb-0.5">
-                  Shipping & Delivery
-                </p>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Your order will be carefully packed and shipped within 4-5
-                  business days. We&apos;ll share tracking details once
-                  dispatched.
-                </p>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
 
-        {/* Communication Info */}
-        <div className="bg-secondary/60 border border-border/40 rounded-xl p-5 mb-6 space-y-3">
+        <div className="bg-secondary/50 border border-border/60 rounded-2xl p-5 mb-6 space-y-3">
           <div className="flex gap-3 items-start">
             <Mail
               size={16}
@@ -319,8 +372,8 @@ function OrderConfirmed({
             />
             <p className="text-xs text-muted-foreground leading-relaxed">
               A confirmation email will be sent to{" "}
-              <span className="font-medium text-foreground">{email}</span>{" "}
-              within 1-3 hours of payment verification.
+              <span className="font-semibold text-foreground">{email}</span>{" "}
+              within 1–3 hours of payment verification.
             </p>
           </div>
           <div className="flex gap-3 items-start">
@@ -330,8 +383,8 @@ function OrderConfirmed({
               strokeWidth={1.75}
             />
             <p className="text-xs text-muted-foreground leading-relaxed">
-              You&apos;ll also receive a WhatsApp confirmation with your order
-              details and tracking information.
+              You&apos;ll also receive a WhatsApp confirmation with tracking
+              details.
             </p>
           </div>
           <div className="flex gap-3 items-start">
@@ -341,33 +394,28 @@ function OrderConfirmed({
               strokeWidth={1.75}
             />
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Didn&apos;t receive a confirmation? No worries — just drop us a
-              message on WhatsApp at{" "}
+              Need help? Message{" "}
               <a
                 href="https://wa.me/917014186406"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-medium text-primary hover:text-primary/80 smooth-transition"
+                className="font-semibold text-primary hover:underline"
               >
                 +91 70141 86406
-              </a>{" "}
-              and we&apos;ll sort it out right away.
+              </a>
+              .
             </p>
           </div>
         </div>
 
-        {/* CTA */}
         <div className="text-center space-y-3">
           <Link
             href="/products"
-            className="inline-flex items-center justify-center gap-2 w-full sm:w-auto bg-primary text-primary-foreground px-8 py-3 rounded-lg text-sm font-medium hover:bg-primary/90 smooth-transition"
+            className="inline-flex items-center justify-center gap-2 w-full sm:w-auto bg-primary text-primary-foreground px-8 py-3 rounded-xl text-sm font-semibold hover:bg-primary/90 smooth-transition shadow-glow"
           >
             <ShoppingBag size={16} strokeWidth={2} />
             Continue Shopping
           </Link>
-          <p className="text-xs text-muted-foreground">
-            We truly appreciate your support. Happy gaming!
-          </p>
         </div>
       </div>
     </div>
@@ -502,7 +550,9 @@ export default function CheckoutPage() {
       clearCart();
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
-      setError("Something went wrong. Please try again or contact us on WhatsApp.");
+      setError(
+        "Something went wrong. Please try again or contact us on WhatsApp."
+      );
       setShowPaymentModal(false);
       console.error("Order error:", err);
     } finally {
@@ -511,13 +561,13 @@ export default function CheckoutPage() {
   };
 
   const inputClasses =
-    "w-full px-3.5 py-2.5 bg-background border border-border rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/40 smooth-transition";
+    "w-full px-3.5 py-2.5 bg-background border border-border rounded-xl text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/50 smooth-transition";
 
   if (items.length === 0 && !orderPlaced) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center px-4">
         <div className="text-center">
-          <h1 className="font-serif text-3xl text-foreground mb-3">
+          <h1 className="font-display text-3xl text-foreground mb-3">
             Your cart is empty
           </h1>
           <p className="text-sm text-muted-foreground mb-6">
@@ -525,7 +575,7 @@ export default function CheckoutPage() {
           </p>
           <Link
             href="/products"
-            className="inline-block bg-primary text-primary-foreground px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-primary/90 smooth-transition"
+            className="inline-block bg-primary text-primary-foreground px-6 py-3 rounded-xl text-sm font-semibold hover:bg-primary/90 smooth-transition"
           >
             Continue Shopping
           </Link>
@@ -546,10 +596,9 @@ export default function CheckoutPage() {
 
   return (
     <div>
-      {/* Breadcrumb */}
       <div className="border-b border-border/60 bg-secondary/30">
         <div className="page-container py-3">
-          <nav className="flex items-center gap-1.5 text-sm">
+          <nav className="flex items-center gap-1.5 text-xs sm:text-sm">
             <Link
               href="/"
               className="text-muted-foreground hover:text-foreground smooth-transition"
@@ -567,19 +616,22 @@ export default function CheckoutPage() {
       </div>
 
       <div className="section-padding">
-        <div className="page-container max-w-4xl">
-          <h1 className="font-serif text-3xl sm:text-4xl text-foreground mb-10">
-            Checkout
-          </h1>
+        <div className="page-container max-w-5xl">
+          <div className="mb-8">
+            <span className="inline-block font-mono text-[11px] font-semibold uppercase tracking-widest text-primary mb-1.5">
+              UPI Express Checkout
+            </span>
+            <h1 className="font-display text-3xl sm:text-4xl text-foreground">
+              Checkout
+            </h1>
+          </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Checkout Form */}
             <div className="lg:col-span-2 space-y-6">
               <form onSubmit={handlePlaceOrder} className="space-y-6">
-                {/* Personal Information */}
-                <div className="bg-card border border-border/60 rounded-xl p-5 sm:p-6 shadow-card">
-                  <h2 className="text-xs font-semibold text-foreground uppercase tracking-wider mb-5 font-sans">
-                    Personal Information
+                <div className="bg-card border border-border/70 rounded-2xl p-5 sm:p-6 shadow-card">
+                  <h2 className="text-[11px] font-mono font-semibold text-foreground uppercase tracking-widest mb-5">
+                    01 / Personal Information
                   </h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-3.5">
                     <div>
@@ -643,10 +695,9 @@ export default function CheckoutPage() {
                   </div>
                 </div>
 
-                {/* Address */}
-                <div className="bg-card border border-border/60 rounded-xl p-5 sm:p-6 shadow-card">
-                  <h2 className="text-xs font-semibold text-foreground uppercase tracking-wider mb-5 font-sans">
-                    Shipping Address
+                <div className="bg-card border border-border/70 rounded-2xl p-5 sm:p-6 shadow-card">
+                  <h2 className="text-[11px] font-mono font-semibold text-foreground uppercase tracking-widest mb-5">
+                    02 / Shipping Address
                   </h2>
                   <div className="mb-3.5">
                     <label className="block text-xs font-medium text-muted-foreground mb-1.5">
@@ -691,7 +742,7 @@ export default function CheckoutPage() {
                         className={inputClasses}
                       />
                     </div>
-                    <div>
+                    <div className="col-span-2 sm:col-span-1">
                       <label className="block text-xs font-medium text-muted-foreground mb-1.5">
                         PIN Code
                       </label>
@@ -709,25 +760,24 @@ export default function CheckoutPage() {
                 </div>
 
                 {error && (
-                  <div className="bg-destructive/5 border border-destructive/20 text-destructive px-4 py-3 rounded-lg text-sm">
+                  <div className="bg-destructive/10 border border-destructive/25 text-destructive px-4 py-3 rounded-xl text-sm">
                     {error}
                   </div>
                 )}
 
                 <button
                   type="submit"
-                  className="w-full bg-primary text-primary-foreground py-3 rounded-lg text-sm font-medium hover:bg-primary/90 smooth-transition flex items-center justify-center gap-2"
+                  className="w-full bg-primary text-primary-foreground py-3.5 rounded-xl text-sm font-semibold hover:bg-primary/90 smooth-transition flex items-center justify-center gap-2 shadow-glow"
                 >
-                  <Lock size={14} strokeWidth={2} />
-                  Place Order &mdash; {formatINR(grandTotal)}
+                  <Lock size={15} strokeWidth={2} />
+                  Proceed to Pay &mdash; {formatINR(grandTotal)}
                 </button>
               </form>
             </div>
 
-            {/* Order Summary */}
             <div className="lg:col-span-1">
-              <div className="bg-card border border-border/60 rounded-xl p-5 sticky top-20 shadow-card">
-                <h2 className="text-xs font-semibold text-foreground uppercase tracking-wider mb-5 font-sans">
+              <div className="bg-card border border-border/70 rounded-2xl p-5 sticky top-24 shadow-card">
+                <h2 className="text-[11px] font-mono font-semibold text-foreground uppercase tracking-widest mb-5">
                   Order Summary
                 </h2>
 
@@ -735,9 +785,9 @@ export default function CheckoutPage() {
                   {items.map((item) => (
                     <div
                       key={item.id}
-                      className="flex gap-3 pb-3 border-b border-border/40 last:border-b-0 last:pb-0"
+                      className="flex gap-3 pb-3 border-b border-border/50 last:border-b-0 last:pb-0"
                     >
-                      <div className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 bg-secondary">
+                      <div className="relative w-12 h-12 rounded-xl overflow-hidden flex-shrink-0 bg-secondary border border-border/50">
                         <Image
                           src={item.image}
                           alt={item.name}
@@ -746,7 +796,7 @@ export default function CheckoutPage() {
                         />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-foreground line-clamp-1">
+                        <p className="text-sm font-semibold text-foreground line-clamp-1">
                           {item.name}
                         </p>
                         {item.customization && (
@@ -757,7 +807,7 @@ export default function CheckoutPage() {
                         <p className="text-xs text-muted-foreground">
                           Qty: {item.quantity}
                         </p>
-                        <p className="text-sm font-medium text-foreground mt-0.5 tabular-nums">
+                        <p className="text-sm font-mono font-semibold text-foreground mt-0.5 tabular-nums">
                           ₹
                           {(item.price * item.quantity).toLocaleString("en-IN")}
                         </p>
@@ -766,70 +816,50 @@ export default function CheckoutPage() {
                   ))}
                 </div>
 
-                <div className="border-t border-border pt-4 space-y-2">
+                <div className="border-t border-border/70 pt-4 space-y-2">
                   <div className="flex justify-between text-sm text-muted-foreground">
                     <span>Subtotal</span>
-                    <span className="tabular-nums">
+                    <span className="font-mono tabular-nums">
                       {formatINR(total)}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm text-muted-foreground">
                     <span>Shipping</span>
                     {shipping === 0 ? (
-                      <span className="text-emerald-600 font-medium">Free</span>
+                      <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                        Free
+                      </span>
                     ) : (
-                      <span className="tabular-nums">{formatINR(shipping)}</span>
+                      <span className="font-mono tabular-nums">
+                        {formatINR(shipping)}
+                      </span>
                     )}
                   </div>
-                  <div className="flex justify-between text-sm font-semibold text-foreground pt-2.5 border-t border-border">
+                  <div className="flex justify-between text-base font-bold text-foreground pt-2.5 border-t border-border/70">
                     <span>Total</span>
-                    <span className="tabular-nums">
+                    <span className="font-mono tabular-nums">
                       {formatINR(grandTotal)}
                     </span>
                   </div>
                 </div>
 
-                {/* Free shipping nudge */}
                 {amountToFreeShipping > 0 && (
-                  <div className="mt-4 bg-amber-50 border border-amber-200/60 rounded-lg px-3.5 py-2.5">
-                    <p className="text-xs text-amber-800 leading-relaxed">
+                  <div className="mt-4 bg-amber-500/10 border border-amber-500/25 rounded-xl px-3.5 py-2.5">
+                    <p className="text-xs text-amber-800 dark:text-amber-200 leading-relaxed">
                       Add{" "}
-                      <span className="font-semibold">
+                      <span className="font-mono font-semibold">
                         {formatINR(amountToFreeShipping)}
                       </span>{" "}
-                      more to get{" "}
-                      <span className="font-semibold">free shipping!</span>
-                    </p>
-                    <Link
-                      href="/products"
-                      className="text-xs font-medium text-amber-700 hover:text-amber-900 underline underline-offset-2 smooth-transition mt-1 inline-block"
-                    >
-                      Browse products
-                    </Link>
-                  </div>
-                )}
-
-                {shipping === 0 && (
-                  <div className="mt-4 bg-emerald-50 border border-emerald-200/60 rounded-lg px-3.5 py-2.5">
-                    <p className="text-xs text-emerald-700 font-medium">
-                      You&apos;ve unlocked free shipping!
+                      more to unlock free shipping!
                     </p>
                   </div>
                 )}
-
-                <Link
-                  href="/products"
-                  className="block w-full text-center text-primary hover:text-primary/80 text-sm font-medium mt-5 smooth-transition"
-                >
-                  Continue Shopping
-                </Link>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Payment QR Modal */}
       {showPaymentModal && (
         <PaymentModal
           total={grandTotal}

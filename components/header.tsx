@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { ShoppingCart, Menu, X, Sparkles, Sun, Moon } from "lucide-react";
+import { ShoppingBag, Menu, X, Sparkles, Sun, Moon } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useTheme } from "next-themes";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useCart } from "@/lib/cart-context";
 import SearchBox, { type SearchSuggestion } from "@/components/search-box";
 import { products as productsData } from "@/app/assets/data";
@@ -18,13 +18,23 @@ interface HeaderProps {
   onRequestClick: () => void;
 }
 
+const navLinks = [
+  { href: "/", label: "Home" },
+  { href: "/products", label: "Catalog" },
+  { href: "/mini-apps", label: "Mini Apps" },
+  { href: "/guide", label: "Care Guide" },
+  { href: "/about", label: "About" },
+];
+
 export default function Header({ onCartClick, onRequestClick }: HeaderProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
   const { items } = useCart();
   const cartCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const router = useRouter();
+  const pathname = usePathname();
+  const isDark = resolvedTheme === "dark";
 
   useEffect(() => setMounted(true), []);
 
@@ -34,101 +44,102 @@ export default function Header({ onCartClick, onRequestClick }: HeaderProps) {
     }
   };
 
+  const isActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
+
   return (
-    <header className="sticky top-0 z-40 bg-background/50 dark:bg-background/40 backdrop-blur-xl backdrop-saturate-150 border-b border-white/20 dark:border-white/10 shadow-[0_1px_3px_rgba(0,0,0,0.05)]">
+    <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-2xl backdrop-saturate-150 border-b border-border/70">
       <div className="page-container">
-        <div className="flex items-center justify-between h-16 md:h-[4.25rem] gap-4">
+        <div className="flex items-center justify-between h-16 gap-3 lg:gap-6">
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 group flex-shrink-0">
-            <Image
-              src={logo}
-              alt="Tabletop Re-Boxing"
-              width={36}
-              height={36}
-              className="group-hover:scale-105 smooth-transition"
-            />
-            <div className="hidden sm:flex flex-col leading-none">
-              <span className="font-bold text-sm tracking-tight text-foreground">
+          <Link href="/" className="flex items-center gap-2.5 group flex-shrink-0">
+            <div className="relative w-9 h-9 rounded-xl bg-secondary/80 border border-border/60 flex items-center justify-center p-1 group-hover:border-primary/40 smooth-transition">
+              <Image
+                src={logo}
+                alt="Tabletop Re-Boxing"
+                width={28}
+                height={28}
+                className="group-hover:scale-105 smooth-transition"
+              />
+            </div>
+            <div className="flex flex-col leading-none">
+              <span className="font-display font-bold text-sm sm:text-[15px] tracking-tight text-foreground">
                 Tabletop
               </span>
-              <span className="text-[0.65rem] font-medium tracking-wider uppercase text-primary">
+              <span className="text-[10px] font-mono font-semibold tracking-[0.14em] uppercase text-primary">
                 Re-Boxing
               </span>
             </div>
           </Link>
 
           {/* Center Search Bar - Desktop */}
-          <div className="hidden md:block flex-1 max-w-md mx-4">
+          <div className="hidden md:block flex-1 max-w-sm lg:max-w-md">
             <SearchBox
               onSearch={handleSearch}
               suggestions={products}
-              placeholder="Search products..."
+              placeholder="Search games or inserts..."
               compact
+              enableShortcut
             />
           </div>
 
           {/* Right Section */}
-          <div className="flex items-center gap-1 flex-shrink-0">
+          <div className="flex items-center gap-1.5 flex-shrink-0">
             {/* Desktop Navigation */}
-            <nav className="hidden md:flex items-center gap-1 mr-1">
-              <Link
-                href="/"
-                className="px-3.5 py-2 text-sm text-muted-foreground hover:text-foreground rounded-lg hover:bg-secondary smooth-transition font-medium"
-              >
-                Home
-              </Link>
-              <Link
-                href="/products"
-                className="px-3.5 py-2 text-sm text-muted-foreground hover:text-foreground rounded-lg hover:bg-secondary smooth-transition font-medium"
-              >
-                Products
-              </Link>
-              <Link
-                href="/mini-apps"
-                className="px-3.5 py-2 text-sm text-muted-foreground hover:text-foreground rounded-lg hover:bg-secondary smooth-transition font-medium"
-              >
-                Mini Apps
-              </Link>
-              <Link
-                href="/about"
-                className="px-3.5 py-2 text-sm text-muted-foreground hover:text-foreground rounded-lg hover:bg-secondary smooth-transition font-medium"
-              >
-                About
-              </Link>
-              <button
-                onClick={onRequestClick}
-                className="relative px-3.5 py-2 text-sm font-medium rounded-lg smooth-transition bg-primary/10 text-primary hover:bg-primary/15 group"
-              >
-                <span className="flex items-center gap-1.5">
-                  <Sparkles size={14} strokeWidth={2} className="animate-pulse-subtle" />
-                  Request
-                </span>
-                <span className="absolute inset-0 rounded-lg border border-primary/20 animate-request-glow pointer-events-none" />
-              </button>
+            <nav className="hidden lg:flex items-center gap-0.5 mr-1">
+              {navLinks.map((link) => {
+                const active = isActive(link.href);
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={`px-3 py-1.5 text-[13px] rounded-lg smooth-transition font-medium ${
+                      active
+                        ? "bg-secondary text-foreground font-semibold"
+                        : "text-muted-foreground hover:text-foreground hover:bg-secondary/60"
+                    }`}
+                  >
+                    {link.label}
+                  </Link>
+                );
+              })}
             </nav>
+
+            <button
+              onClick={onRequestClick}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl smooth-transition bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm"
+            >
+              <Sparkles size={13} strokeWidth={2} />
+              Custom Order
+            </button>
 
             {mounted && (
               <button
-                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                className="p-2.5 hover:bg-secondary rounded-lg smooth-transition text-muted-foreground hover:text-foreground"
+                onClick={() => setTheme(isDark ? "light" : "dark")}
+                className="p-2 hover:bg-secondary rounded-xl smooth-transition text-muted-foreground hover:text-foreground border border-transparent hover:border-border/60"
                 aria-label="Toggle dark mode"
               >
-                {theme === "dark" ? (
-                  <Sun size={20} strokeWidth={1.75} />
+                {isDark ? (
+                  <Sun size={18} strokeWidth={1.75} />
                 ) : (
-                  <Moon size={20} strokeWidth={1.75} />
+                  <Moon size={18} strokeWidth={1.75} />
                 )}
               </button>
             )}
 
             <button
               onClick={onCartClick}
-              className="relative p-2.5 hover:bg-secondary rounded-lg smooth-transition text-muted-foreground hover:text-foreground"
+              className="relative inline-flex items-center gap-1.5 p-2 sm:px-3 sm:py-2 hover:bg-secondary rounded-xl smooth-transition text-foreground border border-border/60 bg-card/60"
               aria-label="Shopping cart"
             >
-              <ShoppingCart size={20} strokeWidth={1.75} />
+              <ShoppingBag size={18} strokeWidth={1.75} />
+              <span className="hidden sm:inline text-xs font-semibold">
+                Cart
+              </span>
               {cartCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 bg-primary text-primary-foreground text-2xs font-semibold w-[1.125rem] h-[1.125rem] rounded-full flex items-center justify-center">
+                <span className="bg-primary text-primary-foreground text-[10px] font-mono font-bold min-w-[1.125rem] h-[1.125rem] px-1 rounded-full flex items-center justify-center leading-none">
                   {cartCount}
                 </span>
               )}
@@ -137,7 +148,7 @@ export default function Header({ onCartClick, onRequestClick }: HeaderProps) {
             {/* Mobile Menu Button */}
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="md:hidden p-2.5 hover:bg-secondary rounded-lg smooth-transition text-muted-foreground hover:text-foreground"
+              className="lg:hidden p-2 hover:bg-secondary rounded-xl smooth-transition text-muted-foreground hover:text-foreground border border-transparent hover:border-border/60"
               aria-label="Toggle menu"
             >
               {isMobileMenuOpen ? (
@@ -149,72 +160,51 @@ export default function Header({ onCartClick, onRequestClick }: HeaderProps) {
           </div>
         </div>
 
-        {/* Mobile Menu */}
+        {/* Mobile / Tablet Menu */}
         {isMobileMenuOpen && (
-          <nav className="md:hidden pb-4 border-t border-white/15 dark:border-white/10 pt-3 space-y-2">
-            {/* Mobile Search */}
-            <div className="px-1 pb-2">
+          <nav className="lg:hidden pb-4 border-t border-border/60 pt-3 space-y-1.5 animate-in fade-in slide-in-from-top-2 duration-150">
+            <div className="md:hidden pb-2">
               <SearchBox
                 onSearch={(query) => {
                   handleSearch(query);
                   setIsMobileMenuOpen(false);
                 }}
                 suggestions={products}
-                placeholder="Search products..."
+                placeholder="Search games or inserts..."
                 compact
               />
             </div>
-            <Link
-              href="/"
-              className="block px-3 py-2.5 text-sm text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg smooth-transition font-medium"
-              onClick={() => setIsMobileMenuOpen(false)}
-            >
-              Home
-            </Link>
-            <Link
-              href="/products"
-              className="block px-3 py-2.5 text-sm text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg smooth-transition font-medium"
-              onClick={() => setIsMobileMenuOpen(false)}
-            >
-              Products
-            </Link>
-            <Link
-              href="/mini-apps"
-              className="block px-3 py-2.5 text-sm text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg smooth-transition font-medium"
-              onClick={() => setIsMobileMenuOpen(false)}
-            >
-              Mini Apps
-            </Link>
-            <Link
-              href="/about"
-              className="block px-3 py-2.5 text-sm text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg smooth-transition font-medium"
-              onClick={() => setIsMobileMenuOpen(false)}
-            >
-              About
-            </Link>
+
+            <div className="grid grid-cols-2 gap-1.5">
+              {navLinks.map((link) => {
+                const active = isActive(link.href);
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={`px-3.5 py-2.5 text-sm rounded-xl smooth-transition font-medium ${
+                      active
+                        ? "bg-secondary text-foreground font-semibold"
+                        : "text-muted-foreground hover:text-foreground hover:bg-secondary/60"
+                    }`}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    {link.label}
+                  </Link>
+                );
+              })}
+            </div>
+
             <button
               onClick={() => {
                 onRequestClick();
                 setIsMobileMenuOpen(false);
               }}
-              className="flex items-center gap-2 w-full px-3 py-2.5 text-sm font-medium rounded-lg smooth-transition bg-primary/10 text-primary hover:bg-primary/15"
+              className="flex items-center justify-center gap-2 w-full px-3.5 py-2.5 text-sm font-semibold rounded-xl smooth-transition bg-primary text-primary-foreground hover:bg-primary/90 mt-2"
             >
-              <Sparkles size={14} strokeWidth={2} className="animate-pulse-subtle" />
-              Custom Request
+              <Sparkles size={14} strokeWidth={2} />
+              Make a Custom Request
             </button>
-            {mounted && (
-              <button
-                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                className="flex items-center gap-2 w-full px-3 py-2.5 text-sm text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg smooth-transition font-medium"
-              >
-                {theme === "dark" ? (
-                  <Sun size={14} strokeWidth={2} />
-                ) : (
-                  <Moon size={14} strokeWidth={2} />
-                )}
-                {theme === "dark" ? "Light mode" : "Dark mode"}
-              </button>
-            )}
           </nav>
         )}
       </div>

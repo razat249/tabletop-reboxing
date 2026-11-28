@@ -5,8 +5,6 @@ import ProductCard from "@/components/product-card";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import {
-  categories as allCategories,
-  products as allProducts,
   getCategoryById,
   getProductsByCategory,
 } from "@/app/assets/data";
@@ -24,7 +22,7 @@ export default function CategoryClient() {
     return (
       <div className="min-h-[60vh] flex items-center justify-center px-4">
         <div className="text-center">
-          <h1 className="font-serif text-3xl text-foreground mb-3">
+          <h1 className="font-display text-3xl text-foreground mb-3">
             Category Not Found
           </h1>
           <p className="text-sm text-muted-foreground mb-6">
@@ -32,9 +30,9 @@ export default function CategoryClient() {
           </p>
           <Link
             href="/products"
-            className="text-sm text-primary hover:text-primary/80 font-medium smooth-transition"
+            className="inline-block px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 smooth-transition"
           >
-            Back to Products
+            Back to Catalog
           </Link>
         </div>
       </div>
@@ -46,12 +44,23 @@ export default function CategoryClient() {
       {/* Breadcrumb */}
       <div className="border-b border-border/60 bg-secondary/30">
         <div className="page-container py-3">
-          <nav className="flex items-center gap-1.5 text-sm">
+          <nav className="flex items-center gap-1.5 text-xs sm:text-sm">
             <Link
               href="/"
               className="text-muted-foreground hover:text-foreground smooth-transition"
             >
               Home
+            </Link>
+            <ChevronRight
+              size={14}
+              strokeWidth={1.5}
+              className="text-muted-foreground/50"
+            />
+            <Link
+              href="/products"
+              className="text-muted-foreground hover:text-foreground smooth-transition"
+            >
+              Catalog
             </Link>
             <ChevronRight
               size={14}
@@ -64,12 +73,15 @@ export default function CategoryClient() {
       </div>
 
       {/* Category Header */}
-      <section className="section-padding-sm bg-gradient-to-b from-secondary/40 to-background">
+      <section className="section-padding-sm border-b border-border/60 bg-secondary/20">
         <div className="page-container">
-          <h1 className="font-serif text-3xl sm:text-4xl text-foreground mb-2">
+          <span className="inline-block font-mono text-[11px] font-semibold uppercase tracking-widest text-primary mb-2">
+            Category Collection
+          </span>
+          <h1 className="font-display text-3xl sm:text-4xl text-foreground mb-2">
             {category.name}
           </h1>
-          <p className="text-sm text-muted-foreground max-w-xl leading-relaxed">
+          <p className="text-sm sm:text-base text-muted-foreground max-w-xl leading-relaxed">
             {category.description}
           </p>
         </div>
@@ -80,10 +92,11 @@ export default function CategoryClient() {
         <div className="page-container">
           {categoryProducts.length > 0 ? (
             <>
-              <p className="text-xs text-muted-foreground mb-6">
-                {categoryProducts.length} product{categoryProducts.length !== 1 ? "s" : ""}
+              <p className="text-xs font-mono text-muted-foreground mb-6">
+                {categoryProducts.length} product
+                {categoryProducts.length !== 1 ? "s" : ""}
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
                 {categoryProducts.map((product) => (
                   <ProductCard
                     key={product.id}
@@ -93,6 +106,8 @@ export default function CategoryClient() {
                     image={product.image}
                     category={product.category}
                     outOfStock={product.outOfStock}
+                    has3d={product.images.some((s) => /\.(glb|gltf)$/i.test(s))}
+                    customizable={Boolean(product.customizable)}
                   />
                 ))}
               </div>
@@ -104,7 +119,7 @@ export default function CategoryClient() {
               </p>
               <Link
                 href="/products"
-                className="text-sm text-primary hover:text-primary/80 font-medium smooth-transition"
+                className="text-sm text-primary hover:text-primary/80 font-semibold smooth-transition"
               >
                 Browse all products
               </Link>

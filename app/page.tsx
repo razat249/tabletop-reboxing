@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import SearchBox, { type SearchSuggestion } from "@/components/search-box";
 import CategoryCard from "@/components/category-card";
 import ProductCard from "@/components/product-card";
@@ -13,14 +14,37 @@ import {
   Truck,
   Sparkles,
   Gamepad2,
+  Box,
+  Palette,
+  Layers,
+  ShieldCheck,
 } from "lucide-react";
-import { products, categories, getFeaturedProducts } from "@/app/assets/data";
+import {
+  products,
+  categories,
+  colors,
+  getFeaturedProducts,
+  type Product,
+} from "@/app/assets/data";
+import { getImageSrc } from "@/app/assets/images";
 import { miniApps } from "@/app/mini-apps/_data/mini-apps";
 import { useRequest } from "@/lib/request-context";
 
 const allProducts: SearchSuggestion[] = products;
 const featuredProducts = getFeaturedProducts();
 const newArrivals = products.slice(-8).reverse();
+
+const popularSearches = [
+  "Terraforming Mars",
+  "Wingspan",
+  "Unmatched",
+  "Dune: Imperium",
+  "Catan",
+];
+
+function productHas3d(product: Product): boolean {
+  return product.images.some((src) => /\.(glb|gltf)$/i.test(src));
+}
 
 export default function Home() {
   const router = useRouter();
@@ -32,156 +56,277 @@ export default function Home() {
     }
   };
 
+  const heroPrimary = featuredProducts[0] ?? products[0];
+  const heroSecondary = newArrivals[0] ?? products[1];
+  const heroTertiary = newArrivals[1] ?? products[2];
+  const filamentColors = colors.filter((c) => c.id !== "assorted");
+
   return (
     <div>
       {/* Hero Section */}
-      <section className="relative">
+      <section className="relative overflow-hidden border-b border-border/60">
         <div
-          className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,hsl(var(--primary)/0.12),transparent_50%)]"
+          className="absolute inset-0 bg-[radial-gradient(ellipse_70%_55%_at_20%_0%,hsl(var(--primary)/0.10),transparent_60%)]"
           aria-hidden
         />
         <div
-          className="absolute inset-0 bg-[radial-gradient(ellipse_60%_40%_at_80%_50%,hsl(172_50%_40%/0.06),transparent_50%)]"
+          className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_90%_20%,hsl(var(--accent)/0.08),transparent_60%)]"
           aria-hidden
         />
-        <div className="relative py-12 md:py-20 px-4 sm:px-6 lg:px-8">
-          <div className="page-container max-w-3xl text-center">
-            <span className="inline-block px-3 py-1 rounded-full bg-primary/10 text-primary text-2xs font-semibold uppercase tracking-widest border border-primary/20 mb-4">
-              Premium Board Game Accessories
-            </span>
-            <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl lg:text-7xl text-foreground mb-5 text-balance leading-tight">
-              Elevate Your{" "}
-              <span className="text-emerald-600 dark:text-emerald-400">
-                Board
-              </span>{" "}
-              <span className="text-teal-500 dark:text-teal-400">Game</span>{" "}
-              Collection
-            </h1>
-            <p className="text-lg sm:text-xl text-muted-foreground mb-8 max-w-xl mx-auto text-balance leading-relaxed">
-              Premium 3D-printed inserts, dice towers, print-and-play games, and
-              accessories for your favourite board games. Less setup, more game time.
-            </p>
-            <div className="max-w-xl mx-auto">
-              <SearchBox
-                onSearch={handleSearch}
-                suggestions={allProducts}
-                placeholder="Search by game name — Terraforming Mars, Wingspan, Carcassonne..."
-                variant="hero"
-              />
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-6 text-2xs text-muted-foreground">
-                <span className="flex items-center gap-1.5">
-                  <Package className="size-3.5 text-primary" /> 60+ products
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Truck className="size-3.5 text-primary" /> India-wide
-                  shipping
-                </span>
+
+        <div className="relative page-container py-10 sm:py-16 lg:py-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            {/* Left: Editorial Copy & Search */}
+            <div className="lg:col-span-7 text-center lg:text-left">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-[11px] font-mono font-semibold uppercase tracking-widest border border-primary/20 mb-5">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+                Handcrafted in India · Precision PLA
               </div>
-              <div className="mt-6">
+
+              <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.5rem] xl:text-[4rem] font-bold text-foreground mb-5 text-balance leading-[1.06]">
+                Re-box your tabletop.{" "}
+                <span className="text-primary">Less setup,</span>{" "}
+                <span className="text-muted-foreground font-medium">
+                  more play.
+                </span>
+              </h1>
+
+              <p className="text-base sm:text-lg text-muted-foreground mb-7 max-w-xl mx-auto lg:mx-0 text-balance leading-relaxed">
+                Custom-fit 3D-printed inserts, travel boxes, dice towers, and
+                print-and-play editions engineered for your favourite board
+                games.
+              </p>
+
+              {/* Hero Search */}
+              <div className="max-w-xl mx-auto lg:mx-0 mb-4">
+                <SearchBox
+                  onSearch={handleSearch}
+                  suggestions={allProducts}
+                  placeholder="Search by game — Terraforming Mars, Wingspan, Unmatched..."
+                  variant="hero"
+                />
+              </div>
+
+              {/* Quick Game Chips */}
+              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-1.5 mb-8">
+                <span className="text-[11px] font-mono text-muted-foreground mr-1">
+                  Popular:
+                </span>
+                {popularSearches.map((term) => (
+                  <button
+                    key={term}
+                    type="button"
+                    onClick={() => handleSearch(term)}
+                    className="px-2.5 py-1 rounded-lg text-xs font-medium bg-card hover:bg-secondary border border-border/70 text-muted-foreground hover:text-foreground smooth-transition"
+                  >
+                    {term}
+                  </button>
+                ))}
+              </div>
+
+              {/* Primary CTAs */}
+              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3">
                 <Link
                   href="/products"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-primary bg-primary/10 hover:bg-primary/15 border border-primary/20 smooth-transition"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 shadow-glow smooth-transition"
                 >
-                  Browse all products
+                  Explore {products.length}+ Products
                   <ArrowRight size={16} strokeWidth={2} />
                 </Link>
+                <button
+                  onClick={openRequest}
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold bg-card hover:bg-secondary text-foreground border border-border/80 shadow-card smooth-transition"
+                >
+                  <MessageCircle size={16} className="text-primary" />
+                  Request Custom Insert
+                </button>
+              </div>
+            </div>
+
+            {/* Right: Bento Visual Showcase */}
+            <div className="lg:col-span-5">
+              <div className="grid grid-cols-2 gap-3.5 sm:gap-4">
+                {heroPrimary && (
+                  <Link
+                    href={`/products/${heroPrimary.id}`}
+                    className="col-span-2 group relative rounded-2xl overflow-hidden border border-border/70 bg-card shadow-elevated aspect-[16/10]"
+                  >
+                    <Image
+                      src={getImageSrc(heroPrimary.image)}
+                      alt={heroPrimary.name}
+                      fill
+                      priority
+                      className="object-cover smooth-transition duration-500 group-hover:scale-[1.03]"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+                    <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                      <span className="px-2.5 py-1 rounded-lg bg-background/90 backdrop-blur-md text-[10px] font-mono font-bold uppercase tracking-wider text-foreground">
+                        Featured Insert
+                      </span>
+                      {productHas3d(heroPrimary) && (
+                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-primary text-primary-foreground text-[10px] font-mono font-bold">
+                          <Box size={10} /> 3D
+                        </span>
+                      )}
+                    </div>
+                    <div className="absolute bottom-3.5 left-4 right-4 flex items-end justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-mono text-white/75 uppercase tracking-wider truncate">
+                          {heroPrimary.category}
+                        </p>
+                        <p className="text-base sm:text-lg font-display font-bold text-white truncate">
+                          {heroPrimary.name}
+                        </p>
+                      </div>
+                      <span className="font-mono text-sm font-bold text-white bg-white/15 backdrop-blur-md px-2.5 py-1 rounded-lg border border-white/20 flex-shrink-0">
+                        ₹{heroPrimary.price.toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                  </Link>
+                )}
+
+                {heroSecondary && (
+                  <Link
+                    href={`/products/${heroSecondary.id}`}
+                    className="group relative rounded-2xl overflow-hidden border border-border/70 bg-card shadow-card aspect-[4/3]"
+                  >
+                    <Image
+                      src={getImageSrc(heroSecondary.image)}
+                      alt={heroSecondary.name}
+                      fill
+                      priority
+                      className="object-cover smooth-transition duration-500 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                    <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-background/90 backdrop-blur-md text-[10px] font-mono font-semibold text-foreground">
+                      New
+                    </span>
+                    <div className="absolute bottom-2.5 left-3 right-3">
+                      <p className="text-xs font-semibold text-white line-clamp-1">
+                        {heroSecondary.name}
+                      </p>
+                      <p className="text-[11px] font-mono text-white/80">
+                        ₹{heroSecondary.price.toLocaleString("en-IN")}
+                      </p>
+                    </div>
+                  </Link>
+                )}
+
+                {heroTertiary && (
+                  <Link
+                    href={`/products/${heroTertiary.id}`}
+                    className="group relative rounded-2xl overflow-hidden border border-border/70 bg-card shadow-card aspect-[4/3]"
+                  >
+                    <Image
+                      src={getImageSrc(heroTertiary.image)}
+                      alt={heroTertiary.name}
+                      fill
+                      priority
+                      className="object-cover smooth-transition duration-500 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                    <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-background/90 backdrop-blur-md text-[10px] font-mono font-semibold text-foreground">
+                      New
+                    </span>
+                    <div className="absolute bottom-2.5 left-3 right-3">
+                      <p className="text-xs font-semibold text-white line-clamp-1">
+                        {heroTertiary.name}
+                      </p>
+                      <p className="text-[11px] font-mono text-white/80">
+                        ₹{heroTertiary.price.toLocaleString("en-IN")}
+                      </p>
+                    </div>
+                  </Link>
+                )}
               </div>
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* Trust strip */}
-      <section className="border-y border-border/60 bg-card/50">
-        <div className="page-container py-4">
-          <div className="flex flex-wrap items-center justify-center gap-8 sm:gap-12 text-2xs sm:text-xs text-muted-foreground">
-            <span className="flex items-center gap-2 font-medium text-foreground/90">
-              <Sparkles className="size-4 text-amber-500" /> Custom colours &
-              requests
-            </span>
-            <span className="flex items-center gap-2 font-medium text-foreground/90">
-              <Package className="size-4 text-primary" /> Quality PLA, made to
-              last
-            </span>
-            <span className="flex items-center gap-2 font-medium text-foreground/90">
-              <Truck className="size-4 text-primary" /> 4–5 day delivery
-            </span>
-          </div>
-        </div>
-      </section>
-
-      {/* About / Request Box */}
-      <section className="px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
-        <div className="page-container max-w-4xl">
-          <div className="relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-card via-card to-primary/5 shadow-card p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-6 sm:gap-8">
-            <div
-              className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-primary/10 to-transparent rounded-full blur-2xl"
-              aria-hidden
-            />
-            <div className="relative flex-shrink-0 w-16 h-16 rounded-xl bg-primary/10 flex items-center justify-center">
-              <MessageCircle className="size-8 text-primary" />
+          {/* Studio Metrics Bar */}
+          <div className="mt-10 sm:mt-14 pt-7 border-t border-border/60 grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
+                <Package size={17} />
+              </div>
+              <div>
+                <p className="font-mono text-sm font-bold text-foreground">
+                  {products.length}+ Designs
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Inserts, trays &amp; upgrades
+                </p>
+              </div>
             </div>
-            <div className="relative text-center sm:text-left flex-1">
-              <p className="text-base text-foreground leading-relaxed mb-1">
-                Hi, I&apos;m{" "}
-                <span className="font-semibold text-primary">Rajat</span> — I
-                design and print every insert by hand. Don&apos;t see your game?
-                Request a custom order.
-              </p>
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                Different colours, new games, or bulk orders — just ask via
-                WhatsApp.
-              </p>
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-accent/15 text-accent flex items-center justify-center flex-shrink-0">
+                <Palette size={17} />
+              </div>
+              <div>
+                <p className="font-mono text-sm font-bold text-foreground">
+                  {filamentColors.length} PLA Colors
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Custom color combinations
+                </p>
+              </div>
             </div>
-            <button
-              onClick={openRequest}
-              className="relative flex-shrink-0 group overflow-hidden rounded-xl smooth-transition"
-            >
-              <span className="absolute inset-0 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 group-hover:from-emerald-400 group-hover:via-teal-400 group-hover:to-cyan-400 smooth-transition" />
-              <span className="absolute inset-0 bg-white/0 group-hover:bg-white/10 smooth-transition" />
-              <span className="relative flex items-center gap-2 px-6 py-3.5 text-sm font-semibold text-white">
-                <MessageCircle size={18} strokeWidth={2} />
-                Make a Request
-              </span>
-            </button>
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
+                <Truck size={17} />
+              </div>
+              <div>
+                <p className="font-mono text-sm font-bold text-foreground">
+                  4–5 Day Dispatch
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Free shipping ₹1,000+
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
+                <Box size={17} />
+              </div>
+              <div>
+                <p className="font-mono text-sm font-bold text-foreground">
+                  Interactive 3D
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Inspect models before buying
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
       {/* New Arrivals Section */}
       {newArrivals.length > 0 && (
-        <section className="relative py-14 sm:py-20 overflow-hidden">
-          <div
-            className="absolute inset-0 bg-gradient-to-b from-teal-500/5 via-background to-cyan-500/5"
-            aria-hidden
-          />
-          <div
-            className="absolute left-0 top-1/2 -translate-y-1/2 w-72 h-72 bg-teal-400/10 rounded-full blur-3xl"
-            aria-hidden
-          />
-          <div className="relative page-container">
-            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10">
+        <section className="section-padding">
+          <div className="page-container">
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8 sm:mb-10">
               <div>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-500/15 text-teal-700 dark:text-teal-300 text-2xs font-semibold uppercase tracking-widest border border-teal-500/25 mb-3">
-                  Just landed
+                <span className="inline-block font-mono text-[11px] font-semibold uppercase tracking-widest text-primary mb-2">
+                  01 / Just Landed
                 </span>
-                <h2 className="font-serif text-3xl sm:text-4xl text-foreground mb-2">
+                <h2 className="font-display text-3xl sm:text-4xl text-foreground mb-2">
                   New Arrivals
                 </h2>
-                <p className="text-muted-foreground max-w-md">
-                  The latest inserts and accessories, fresh from the workshop.
-                  First to see them, first to organize.
+                <p className="text-sm sm:text-base text-muted-foreground max-w-lg">
+                  Fresh from the print bed — the latest organizers, trays, and
+                  upgrades added to the workshop.
                 </p>
               </div>
               <Link
                 href="/products"
-                className="hidden sm:flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary/80 smooth-transition shrink-0"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary/80 smooth-transition shrink-0"
               >
-                View all
-                <ArrowRight size={14} strokeWidth={2} />
+                View all products
+                <ArrowRight size={15} strokeWidth={2} />
               </Link>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-5 sm:gap-6">
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
               {newArrivals.map((product) => (
                 <ProductCard
                   key={product.id}
@@ -191,163 +336,257 @@ export default function Home() {
                   image={product.image}
                   category={product.category}
                   outOfStock={product.outOfStock}
+                  has3d={productHas3d(product)}
+                  customizable={Boolean(product.customizable)}
                 />
               ))}
-            </div>
-            <div className="mt-8 text-center sm:hidden">
-              <Link
-                href="/products"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary/80 smooth-transition"
-              >
-                View all products
-                <ArrowRight size={14} strokeWidth={2} />
-              </Link>
             </div>
           </div>
         </section>
       )}
 
       {/* Categories Section */}
-      <section className="relative py-14 sm:py-20 overflow-hidden">
-        <div
-          className="absolute inset-0 bg-gradient-to-b from-emerald-500/5 via-background to-teal-500/5"
-          aria-hidden
-        />
-        <div className="relative page-container">
-          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10">
+      <section className="section-padding border-y border-border/60 bg-secondary/25">
+        <div className="page-container">
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8 sm:mb-10">
             <div>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-2xs font-semibold uppercase tracking-widest border border-emerald-500/25 mb-3">
-                For every game
+              <span className="inline-block font-mono text-[11px] font-semibold uppercase tracking-widest text-primary mb-2">
+                02 / Collections
               </span>
-              <h2 className="font-serif text-3xl sm:text-4xl text-foreground mb-2">
+              <h2 className="font-display text-3xl sm:text-4xl text-foreground mb-2">
                 Shop by Category
               </h2>
-              <p className="text-muted-foreground max-w-md">
-                Inserts, upgrades, dice towers, PnP games, travel boxes, and
-                more — find what fits your collection.
+              <p className="text-sm sm:text-base text-muted-foreground max-w-lg">
+                Everything you need to organize your shelf, speed up setup, and
+                upgrade table presence.
               </p>
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-            {categories.map((category) => (
-              <CategoryCard
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {categories.map((category, idx) => (
+              <div
                 key={category.id}
-                id={category.id}
-                name={category.name}
-                description={category.description}
-                image={category.image}
-                defaultImage={category.defaultImage}
-                productCount={category.productCount}
-                icon={category.icon}
-              />
+                className={idx === 0 ? "sm:col-span-2 lg:col-span-1" : ""}
+              >
+                <CategoryCard
+                  id={category.id}
+                  name={category.name}
+                  description={category.description}
+                  image={category.image}
+                  defaultImage={category.defaultImage}
+                  productCount={category.productCount}
+                  icon={category.icon}
+                />
+              </div>
             ))}
           </div>
         </div>
       </section>
 
+      {/* Workshop & Custom Orders Bento */}
+      <section className="section-padding">
+        <div className="page-container">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            {/* Left: Craftsmanship & Color Palette */}
+            <div className="lg:col-span-7 rounded-3xl border border-border/80 bg-card p-6 sm:p-8 shadow-card flex flex-col justify-between gap-6">
+              <div>
+                <span className="inline-block font-mono text-[11px] font-semibold uppercase tracking-widest text-primary mb-2">
+                  03 / The Workshop
+                </span>
+                <h2 className="font-display text-2xl sm:text-3xl text-foreground mb-3">
+                  Made to order by Rajat, tuned to your box
+                </h2>
+                <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-xl">
+                  Every insert is printed in-house with durable PLA, checked for
+                  clean tolerances, and packed safely. Need room for sleeved
+                  cards, expansions, or matching player colors? Just ask.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="rounded-2xl bg-secondary/50 border border-border/60 p-4">
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <Layers size={15} className="text-primary" />
+                    <span className="text-xs font-semibold text-foreground">
+                      Expansion &amp; Sleeve Friendly
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Designed around real game components so lids close flush and
+                    trays go straight onto the table.
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-secondary/50 border border-border/60 p-4">
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <ShieldCheck size={15} className="text-primary" />
+                    <span className="text-xs font-semibold text-foreground">
+                      Quality Checked PLA
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Inspected piece by piece before shipping, with a dedicated{" "}
+                    <Link href="/guide" className="text-primary hover:underline">
+                      insert care guide
+                    </Link>
+                    .
+                  </p>
+                </div>
+              </div>
+
+              {/* Live Color Swatch Preview */}
+              <div className="pt-2 border-t border-border/60 flex flex-wrap items-center justify-between gap-3">
+                <span className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
+                  Available Filament Palette
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {filamentColors.map((color) => (
+                    <span
+                      key={color.id}
+                      title={color.name}
+                      className="w-5 h-5 rounded-full border border-border/80 shadow-sm"
+                      style={{ backgroundColor: color.hex }}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Direct Custom Request Card */}
+            <div className="lg:col-span-5 relative overflow-hidden rounded-3xl bg-foreground text-background p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-elevated">
+              <div
+                className="absolute -bottom-16 -right-16 w-56 h-56 rounded-full bg-primary/30 blur-3xl pointer-events-none"
+                aria-hidden
+              />
+              <div className="relative">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-background/10 text-background/90 text-[10px] font-mono font-semibold uppercase tracking-widest mb-4">
+                  <Sparkles size={11} />
+                  Bespoke Prints
+                </span>
+                <h3 className="font-display text-2xl sm:text-3xl text-background mb-3">
+                  Don&apos;t see your game listed?
+                </h3>
+                <p className="text-sm text-background/75 leading-relaxed">
+                  Send us the game name, custom color request, or bulk order
+                  idea. We reply personally on WhatsApp with a quick quote and
+                  timeline.
+                </p>
+              </div>
+
+              <div className="relative space-y-3">
+                <button
+                  onClick={openRequest}
+                  className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 smooth-transition shadow-lg"
+                >
+                  <MessageCircle size={17} strokeWidth={2} />
+                  Make a Custom Request
+                </button>
+                <p className="text-center text-[11px] font-mono text-background/60">
+                  Typically responds within a few hours
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Mini Apps Section */}
-      <section className="relative py-14 sm:py-20 overflow-hidden">
-        <div
-          className="absolute inset-0 bg-gradient-to-b from-violet-500/5 via-background to-fuchsia-500/5"
-          aria-hidden
-        />
-        <div
-          className="absolute right-0 top-1/3 w-60 h-60 bg-violet-400/10 rounded-full blur-3xl"
-          aria-hidden
-        />
-        <div className="relative page-container">
-          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10">
+      <section className="section-padding border-y border-border/60 bg-secondary/20">
+        <div className="page-container">
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8 sm:mb-10">
             <div>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-violet-500/15 text-violet-700 dark:text-violet-300 text-2xs font-semibold uppercase tracking-widest border border-violet-500/25 mb-3">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-primary mb-2">
                 <Gamepad2 size={13} strokeWidth={2} />
-                Digital Companions
+                04 / Digital Companions
               </span>
-              <h2 className="font-serif text-3xl sm:text-4xl text-foreground mb-2">
-                Mini Apps
+              <h2 className="font-display text-3xl sm:text-4xl text-foreground mb-2">
+                Tabletop Mini Apps
               </h2>
-              <p className="text-muted-foreground max-w-md">
-                Free tools to use right at the game table — player mats, score
-                trackers, and more.
+              <p className="text-sm sm:text-base text-muted-foreground max-w-lg">
+                Free browser tools built for game night — score counters and
+                digital player mats with zero install.
               </p>
             </div>
             <Link
               href="/mini-apps"
-              className="hidden sm:flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary/80 smooth-transition shrink-0"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary/80 smooth-transition shrink-0"
             >
-              View all
-              <ArrowRight size={14} strokeWidth={2} />
+              Open all mini apps
+              <ArrowRight size={15} strokeWidth={2} />
             </Link>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {miniApps
               .filter((app) => app.status === "live")
               .map((app) => (
                 <Link
                   key={app.slug}
                   href={`/mini-apps/${app.slug}`}
-                  className={`group block rounded-2xl border border-border/60 bg-gradient-to-br ${app.gradient} p-5 sm:p-6 shadow-card hover:shadow-card-hover ${app.borderAccent} smooth-transition`}
+                  className={`group flex flex-col justify-between rounded-2xl border border-border/70 bg-card p-6 shadow-card hover:shadow-card-hover ${app.borderAccent} hover:-translate-y-0.5 smooth-transition relative overflow-hidden`}
                 >
-                  <div className="flex items-start justify-between gap-3 mb-3">
-                    <span className="text-2xl leading-none">{app.icon}</span>
+                  <div
+                    className={`absolute inset-0 bg-gradient-to-br ${app.gradient} opacity-70 pointer-events-none`}
+                    aria-hidden
+                  />
+                  <div className="relative">
+                    <div className="flex items-center justify-between gap-3 mb-4">
+                      <span className="w-11 h-11 rounded-xl bg-background/80 border border-border/60 flex items-center justify-center text-2xl shadow-sm">
+                        {app.icon}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 text-[10px] font-mono font-semibold uppercase tracking-wider">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        Live Tool
+                      </span>
+                    </div>
+                    <p className="text-[11px] font-mono font-semibold uppercase tracking-wider text-primary mb-1">
+                      {app.game}
+                    </p>
+                    <h3 className="font-display text-xl text-foreground mb-2">
+                      {app.name}
+                    </h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed mb-5">
+                      {app.description}
+                    </p>
                   </div>
-                  <p className="text-2xs font-semibold uppercase tracking-wider text-primary mb-1">
-                    {app.game}
-                  </p>
-                  <h3 className="font-serif text-lg text-foreground mb-2">
-                    {app.name}
-                  </h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed mb-4">
-                    {app.description}
-                  </p>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary group-hover:gap-2 smooth-transition">
-                    Open app
-                    <ArrowRight size={13} strokeWidth={2.5} />
+
+                  <span className="relative inline-flex items-center gap-1.5 text-xs font-semibold text-primary group-hover:gap-2.5 smooth-transition">
+                    Launch app
+                    <ArrowRight size={14} strokeWidth={2.25} />
                   </span>
                 </Link>
               ))}
-          </div>
-          <div className="mt-8 text-center sm:hidden">
-            <Link
-              href="/mini-apps"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary/80 smooth-transition"
-            >
-              View all mini apps
-              <ArrowRight size={14} strokeWidth={2} />
-            </Link>
           </div>
         </div>
       </section>
 
       {/* Featured Products Section */}
       {featuredProducts.length > 0 && (
-        <section className="relative py-14 sm:py-20 overflow-hidden">
-          <div
-            className="absolute inset-0 bg-gradient-to-b from-amber-500/5 via-secondary/30 to-orange-500/5"
-            aria-hidden
-          />
-          <div className="relative page-container">
-            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10">
+        <section className="section-padding">
+          <div className="page-container">
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8 sm:mb-10">
               <div>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-2xs font-semibold uppercase tracking-widest border border-amber-500/25 mb-3">
-                  Bestsellers
+                <span className="inline-block font-mono text-[11px] font-semibold uppercase tracking-widest text-primary mb-2">
+                  05 / Community Favorites
                 </span>
-                <h2 className="font-serif text-3xl sm:text-4xl text-foreground mb-2">
+                <h2 className="font-display text-3xl sm:text-4xl text-foreground mb-2">
                   Featured Products
                 </h2>
-                <p className="text-muted-foreground max-w-md">
-                  Top picks from fellow board gamers — inserts and accessories
-                  that make game night smoother.
+                <p className="text-sm sm:text-base text-muted-foreground max-w-lg">
+                  Bestselling inserts and accessories trusted by tabletop groups
+                  across India.
                 </p>
               </div>
               <Link
                 href="/products"
-                className="hidden sm:flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary/80 smooth-transition shrink-0"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary/80 smooth-transition shrink-0"
               >
-                View all
-                <ArrowRight size={14} strokeWidth={2} />
+                Browse full catalog
+                <ArrowRight size={15} strokeWidth={2} />
               </Link>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
               {featuredProducts.map((product) => (
                 <ProductCard
                   key={product.id}
@@ -357,28 +596,19 @@ export default function Home() {
                   image={product.image}
                   category={product.category}
                   outOfStock={product.outOfStock}
+                  has3d={productHas3d(product)}
+                  customizable={Boolean(product.customizable)}
                 />
               ))}
-            </div>
-            <div className="mt-8 text-center sm:hidden">
-              <Link
-                href="/products"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary/80 smooth-transition"
-              >
-                View all products
-                <ArrowRight size={14} strokeWidth={2} />
-              </Link>
             </div>
           </div>
         </section>
       )}
 
       {/* Newsletter Section */}
-      <section className="relative py-14 sm:py-20">
-        <div className="page-container max-w-2xl relative">
-          <div className="rounded-2xl border border-border/60 bg-card/80 p-6 sm:p-8 shadow-card">
-            <NewsletterSignup />
-          </div>
+      <section className="section-padding-sm pb-16">
+        <div className="page-container">
+          <NewsletterSignup />
         </div>
       </section>
     </div>

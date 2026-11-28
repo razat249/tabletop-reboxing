@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
@@ -17,15 +17,33 @@ import {
   Box,
   Search,
   ChevronsUpDown,
+  ShieldCheck,
+  Palette,
+  BookOpen,
+  Minus,
+  Plus,
 } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
 import { useRequest } from "@/lib/request-context";
-import { products, colors, type Product, type ProductVariant } from "@/app/assets/data";
+import {
+  products,
+  getProductById,
+  colors,
+  categories,
+  config,
+  type Product,
+  type ProductVariant,
+} from "@/app/assets/data";
 import { getImageSrc, categoryFallbacks } from "@/app/assets/images";
+import ProductCard from "@/components/product-card";
 
-const ModelViewer = dynamic(() => import("@/components/model-viewer"), { ssr: false });
+const ModelViewer = dynamic(() => import("@/components/model-viewer"), {
+  ssr: false,
+});
 
-type CarouselSlide = { type: "image"; src: string } | { type: "model"; src: string };
+type CarouselSlide =
+  | { type: "image"; src: string }
+  | { type: "model"; src: string };
 
 function isModelFile(src: string): boolean {
   return /\.(glb|gltf)$/i.test(src);
@@ -34,10 +52,15 @@ function isModelFile(src: string): boolean {
 function modelLabel(src: string): string {
   const filename = src.split("/").pop() ?? "";
   const base = filename.replace(/\.(glb|gltf)$/i, "");
-  // Strip common prefixes like "unmatched-battle-of-legends-1-" or "unmatched-tmnt-"
   const stripped = base
-    .replace(/^unmatched-(?:battle-of-legends-\d+-|cobble-and-fog-|brains-and-brawn-|for-king-and-country-|hells-kitchen-|jurassic-park-|redemption-row-|slings-and-arrows-|suns-origin-|tales-to-amaze-(?:minion-)?|teen-spirit-|the-witcher-|tmnt-(?:extra-toppings-|minion-)?|buffy-)?/i, "")
-    .replace(/[-_](BLACK|WHITE|GRAY|RED|GREEN|BLUE|YELLOW|ORANGE|PURPLE|BROWN)(?:[-_].*)?$/i, "")
+    .replace(
+      /^unmatched-(?:battle-of-legends-\d+-|cobble-and-fog-|brains-and-brawn-|for-king-and-country-|hells-kitchen-|jurassic-park-|redemption-row-|slings-and-arrows-|suns-origin-|tales-to-amaze-(?:minion-)?|teen-spirit-|the-witcher-|tmnt-(?:extra-toppings-|minion-)?|buffy-)?/i,
+      ""
+    )
+    .replace(
+      /[-_](BLACK|WHITE|GRAY|RED|GREEN|BLUE|YELLOW|ORANGE|PURPLE|BROWN)(?:[-_].*)?$/i,
+      ""
+    )
     .replace(/[-_]\d+gm[-_]\d+$/i, "");
   return stripped
     .split(/[-_]/)
@@ -66,7 +89,9 @@ function VariantCombobox({
   const filtered = query
     ? variants
         .map((v, i) => ({ v, i }))
-        .filter(({ v }) => v.subname.toLowerCase().includes(query.toLowerCase()))
+        .filter(({ v }) =>
+          v.subname.toLowerCase().includes(query.toLowerCase())
+        )
     : variants.map((v, i) => ({ v, i }));
 
   useEffect(() => {
@@ -79,7 +104,10 @@ function VariantCombobox({
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
         setOpen(false);
       }
     }
@@ -90,19 +118,28 @@ function VariantCombobox({
   return (
     <div ref={containerRef} className="relative">
       <button
+        type="button"
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between gap-2 px-4 py-3 rounded-lg border border-border bg-background text-left smooth-transition hover:border-primary/40 focus:outline-none focus:ring-2 focus:ring-primary/30"
+        className="w-full flex items-center justify-between gap-2 px-4 py-3 rounded-xl border border-border bg-card text-left smooth-transition hover:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/25"
       >
-        <span className="text-sm font-medium text-foreground truncate">
+        <span className="text-sm font-semibold text-foreground truncate">
           {variants[selectedIndex]?.subname}
         </span>
-        <ChevronsUpDown size={16} className="flex-shrink-0 text-muted-foreground" strokeWidth={2} />
+        <ChevronsUpDown
+          size={16}
+          className="flex-shrink-0 text-muted-foreground"
+          strokeWidth={2}
+        />
       </button>
 
       {open && (
-        <div className="absolute z-50 mt-1.5 w-full bg-background border border-border rounded-xl shadow-elevated overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150">
-          <div className="flex items-center gap-2 px-3 py-2.5 border-b border-border">
-            <Search size={14} className="text-muted-foreground flex-shrink-0" strokeWidth={2} />
+        <div className="absolute z-50 mt-1.5 w-full bg-popover border border-border rounded-2xl shadow-elevated overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150">
+          <div className="flex items-center gap-2 px-3.5 py-2.5 border-b border-border">
+            <Search
+              size={14}
+              className="text-muted-foreground flex-shrink-0"
+              strokeWidth={2}
+            />
             <input
               ref={inputRef}
               type="text"
@@ -120,6 +157,7 @@ function VariantCombobox({
             ) : (
               filtered.map(({ v, i }) => (
                 <button
+                  type="button"
                   key={i}
                   onClick={() => {
                     onSelect(i);
@@ -127,12 +165,20 @@ function VariantCombobox({
                   }}
                   className={`w-full text-left px-4 py-2.5 text-sm smooth-transition flex items-center gap-2.5 ${
                     i === selectedIndex
-                      ? "bg-primary/10 text-primary font-medium"
+                      ? "bg-primary/10 text-primary font-semibold"
                       : "text-foreground hover:bg-secondary"
                   }`}
                 >
-                  {i === selectedIndex && <Check size={14} strokeWidth={2.5} className="flex-shrink-0" />}
-                  <span className={i === selectedIndex ? "" : "pl-[22px]"}>{v.subname}</span>
+                  {i === selectedIndex && (
+                    <Check
+                      size={14}
+                      strokeWidth={2.5}
+                      className="flex-shrink-0"
+                    />
+                  )}
+                  <span className={i === selectedIndex ? "" : "pl-[22px]"}>
+                    {v.subname}
+                  </span>
                 </button>
               ))
             )}
@@ -176,59 +222,53 @@ function LightboxModal({
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center">
-      {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/90 backdrop-blur-sm animate-in fade-in duration-200"
+        className="absolute inset-0 bg-black/90 backdrop-blur-md animate-in fade-in duration-200"
         onClick={onClose}
       />
 
-      {/* Close button */}
       <button
         onClick={onClose}
-        className="absolute top-4 right-4 z-10 text-white/70 hover:text-white p-2 rounded-full hover:bg-white/10 smooth-transition"
+        className="absolute top-4 right-4 z-10 text-white/75 hover:text-white p-2.5 rounded-full bg-white/10 hover:bg-white/20 smooth-transition"
         aria-label="Close lightbox"
       >
-        <X size={24} strokeWidth={1.5} />
+        <X size={22} strokeWidth={1.75} />
       </button>
 
-      {/* Image counter */}
       {images.length > 1 && (
-        <div className="absolute top-5 left-1/2 -translate-x-1/2 z-10 text-white/60 text-sm font-medium tabular-nums">
+        <div className="absolute top-5 left-1/2 -translate-x-1/2 z-10 text-white/80 font-mono text-xs font-semibold px-3 py-1 rounded-full bg-white/10 backdrop-blur-sm tabular-nums">
           {currentIndex + 1} / {images.length}
         </div>
       )}
 
-      {/* Previous button */}
       {currentIndex > 0 && (
         <button
           onClick={(e) => {
             e.stopPropagation();
             onNavigate(currentIndex - 1);
           }}
-          className="absolute left-4 z-10 text-white/70 hover:text-white p-3 rounded-full hover:bg-white/10 smooth-transition"
+          className="absolute left-4 z-10 text-white/80 hover:text-white p-3 rounded-full bg-white/10 hover:bg-white/20 smooth-transition"
           aria-label="Previous image"
         >
-          <ChevronLeft size={28} strokeWidth={1.5} />
+          <ChevronLeft size={26} strokeWidth={1.75} />
         </button>
       )}
 
-      {/* Next button */}
       {currentIndex < images.length - 1 && (
         <button
           onClick={(e) => {
             e.stopPropagation();
             onNavigate(currentIndex + 1);
           }}
-          className="absolute right-4 z-10 text-white/70 hover:text-white p-3 rounded-full hover:bg-white/10 smooth-transition"
+          className="absolute right-4 z-10 text-white/80 hover:text-white p-3 rounded-full bg-white/10 hover:bg-white/20 smooth-transition"
           aria-label="Next image"
         >
-          <ChevronRight size={28} strokeWidth={1.5} />
+          <ChevronRight size={26} strokeWidth={1.75} />
         </button>
       )}
 
-      {/* Main image */}
       <div
-        className="relative w-[90vw] h-[85vh] max-w-5xl animate-in zoom-in-95 fade-in duration-200"
+        className="relative w-[90vw] h-[80vh] max-w-5xl animate-in zoom-in-95 fade-in duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         <Image
@@ -240,20 +280,19 @@ function LightboxModal({
         />
       </div>
 
-      {/* Thumbnail strip at bottom */}
       {images.length > 1 && (
         <div
-          className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 flex gap-2 px-3 py-2 rounded-xl bg-black/50 backdrop-blur-sm"
+          className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 flex gap-2 px-3 py-2 rounded-2xl bg-black/60 backdrop-blur-md border border-white/10"
           onClick={(e) => e.stopPropagation()}
         >
           {images.map((img, idx) => (
             <button
               key={idx}
               onClick={() => onNavigate(idx)}
-              className={`relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 smooth-transition ring-2 ${
+              className={`relative w-12 h-12 rounded-xl overflow-hidden flex-shrink-0 smooth-transition ring-2 ${
                 idx === currentIndex
                   ? "ring-white opacity-100"
-                  : "ring-transparent opacity-50 hover:opacity-80"
+                  : "ring-transparent opacity-50 hover:opacity-85"
               }`}
             >
               <Image
@@ -274,6 +313,7 @@ export default function ProductClient({ params }: ProductClientProps) {
   const { addToCart } = useCart();
   const { openRequest } = useRequest();
   const [product, setProduct] = useState<Product | null>(null);
+  const [notFound, setNotFound] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [selectedColor, setSelectedColor] = useState(colors[0]?.id || "");
   const [isAdded, setIsAdded] = useState(false);
@@ -290,9 +330,48 @@ export default function ProductClient({ params }: ProductClientProps) {
 
   useEffect(() => {
     if (!id) return;
-    const found = products.find((p) => p.id === id);
-    setProduct(found || null);
+    const found = getProductById(id) || products.find((p) => p.id === id);
+    if (found) {
+      setProduct(found);
+      setNotFound(false);
+    } else {
+      setProduct(null);
+      setNotFound(true);
+    }
   }, [id]);
+
+  const variants = product?.enableVariants;
+  const activeVariant = variants?.[selectedVariantIndex];
+
+  const displayName = product
+    ? activeVariant
+      ? `${product.name} — ${activeVariant.subname}`
+      : product.name
+    : "";
+
+  const displayDescription = product
+    ? activeVariant
+      ? `${product.description}\n${activeVariant.description}`
+      : product.description
+    : "";
+
+  const displayPrice = activeVariant?.price ?? product?.price ?? 0;
+
+  const relatedProducts = useMemo(() => {
+    if (!product) return [];
+    return products
+      .filter((p) => p.id !== product.id)
+      .sort((a, b) => {
+        const aSameGame =
+          product.game && a.game && a.game === product.game ? 2 : 0;
+        const bSameGame =
+          product.game && b.game && b.game === product.game ? 2 : 0;
+        const aSameCat = a.category === product.category ? 1 : 0;
+        const bSameCat = b.category === product.category ? 1 : 0;
+        return bSameGame + bSameCat - (aSameGame + aSameCat);
+      })
+      .slice(0, 4);
+  }, [product]);
 
   const handleAddToCart = () => {
     if (!product) return;
@@ -323,23 +402,6 @@ export default function ProductClient({ params }: ProductClientProps) {
     setTimeout(() => setIsAdded(false), 2000);
   };
 
-  const variants = product?.enableVariants;
-  const activeVariant = variants?.[selectedVariantIndex];
-
-  const displayName = product
-    ? activeVariant
-      ? `${product.name} — ${activeVariant.subname}`
-      : product.name
-    : "";
-
-  const displayDescription = product
-    ? activeVariant
-      ? `${product.description}\n${activeVariant.description}`
-      : product.description
-    : "";
-
-  const displayPrice = activeVariant?.price ?? product?.price ?? 0;
-
   const fallbackSrc = product
     ? categoryFallbacks[product.category] || ""
     : "";
@@ -347,12 +409,12 @@ export default function ProductClient({ params }: ProductClientProps) {
   const rawSrcs = activeVariant?.images?.length
     ? activeVariant.images
     : product?.images && product.images.length > 0
-    ? product.images
-    : product?.image
-    ? [product.image]
-    : fallbackSrc
-    ? [fallbackSrc]
-    : [];
+      ? product.images
+      : product?.image
+        ? [product.image]
+        : fallbackSrc
+          ? [fallbackSrc]
+          : [];
 
   const allSlides: CarouselSlide[] = rawSrcs.map((src) =>
     isModelFile(src)
@@ -360,7 +422,9 @@ export default function ProductClient({ params }: ProductClientProps) {
       : { type: "image" as const, src: getImageSrc(src) }
   );
 
-  const allImages = allSlides.filter((s): s is { type: "image"; src: string } => s.type === "image").map((s) => s.src);
+  const allImages = allSlides
+    .filter((s): s is { type: "image"; src: string } => s.type === "image")
+    .map((s) => s.src);
 
   const handleOpenLightbox = (index: number) => {
     setSelectedImageIndex(index);
@@ -382,118 +446,207 @@ export default function ProductClient({ params }: ProductClientProps) {
     setFailedImages((prev) => new Set(prev).add(src));
   };
 
+  if (notFound) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center px-4">
+        <div className="text-center max-w-md">
+          <h1 className="font-display text-3xl text-foreground mb-3">
+            Product Not Found
+          </h1>
+          <p className="text-sm text-muted-foreground mb-6">
+            This item may have been removed or renamed. Explore the full catalog
+            or ask us for a custom print.
+          </p>
+          <div className="flex items-center justify-center gap-3">
+            <Link
+              href="/products"
+              className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 smooth-transition"
+            >
+              Browse Catalog
+            </Link>
+            <button
+              onClick={openRequest}
+              className="px-5 py-2.5 rounded-xl bg-secondary text-foreground text-sm font-semibold hover:bg-secondary/80 smooth-transition"
+            >
+              Custom Request
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (!product) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-2 border-primary border-t-transparent mx-auto mb-3" />
-          <p className="text-sm text-muted-foreground">Loading...</p>
+          <p className="text-sm text-muted-foreground font-mono">Loading...</p>
         </div>
       </div>
     );
   }
+
+  const categorySlug = categories.find((c) => c.name === product.category)?.id;
+  const freeShippingRemaining = Math.max(
+    0,
+    config.freeShippingThreshold - displayPrice * quantity
+  );
 
   return (
     <div>
       {/* Breadcrumb */}
       <div className="border-b border-border/60 bg-secondary/30">
         <div className="page-container py-3">
-          <nav className="flex items-center gap-1.5 text-sm">
+          <nav className="flex items-center gap-1.5 text-xs sm:text-sm overflow-x-auto scrollbar-hide">
             <Link
               href="/"
-              className="text-muted-foreground hover:text-foreground smooth-transition"
+              className="text-muted-foreground hover:text-foreground smooth-transition flex-shrink-0"
             >
               Home
             </Link>
             <ChevronRight
               size={14}
               strokeWidth={1.5}
-              className="text-muted-foreground/50"
+              className="text-muted-foreground/50 flex-shrink-0"
             />
             <Link
               href="/products"
-              className="text-muted-foreground hover:text-foreground smooth-transition"
+              className="text-muted-foreground hover:text-foreground smooth-transition flex-shrink-0"
             >
-              Products
+              Catalog
             </Link>
+            {categorySlug && (
+              <>
+                <ChevronRight
+                  size={14}
+                  strokeWidth={1.5}
+                  className="text-muted-foreground/50 flex-shrink-0"
+                />
+                <Link
+                  href={`/products?category=${categorySlug}`}
+                  className="text-muted-foreground hover:text-foreground smooth-transition flex-shrink-0"
+                >
+                  {product.category}
+                </Link>
+              </>
+            )}
             <ChevronRight
               size={14}
               strokeWidth={1.5}
-              className="text-muted-foreground/50"
+              className="text-muted-foreground/50 flex-shrink-0"
             />
-            <span className="text-foreground font-medium truncate max-w-[200px]">
+            <span className="text-foreground font-medium truncate">
               {product.name}
             </span>
           </nav>
         </div>
       </div>
 
-      <div className="section-padding">
-        <div className="page-container max-w-5xl">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-10 lg:gap-14">
-            {/* Image Gallery */}
-            <div className="space-y-3">
-              {/* Main Image / 3D Model */}
+      {/* Main Product Section */}
+      <div className="py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
+        <div className="page-container max-w-6xl">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+            {/* Left: Sticky Media Gallery */}
+            <div className="lg:col-span-6 lg:sticky lg:top-24 space-y-3">
               {allSlides[selectedImageIndex]?.type === "model" ? (
-                <div className="relative rounded-xl overflow-hidden aspect-square bg-gradient-to-br from-slate-600 via-slate-700 to-slate-800 dark:from-slate-700 dark:via-slate-800 dark:to-slate-950">
+                <div className="relative rounded-2xl overflow-hidden aspect-square border border-border/70 bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 shadow-elevated">
                   <ModelViewer
                     src={allSlides[selectedImageIndex].src}
                     alt={product.name}
                     className="absolute inset-0 w-full h-full"
                   />
-                  <div className="absolute top-3 left-3 bg-primary/90 text-primary-foreground text-2xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1.5 pointer-events-none">
+                  <div className="absolute top-3.5 left-3.5 bg-primary text-primary-foreground text-[11px] font-mono font-bold px-3 py-1 rounded-full flex items-center gap-1.5 pointer-events-none shadow-sm">
                     <Box size={12} strokeWidth={2.5} />
-                    3D
+                    3D INTERACTIVE
                   </div>
-                  <div className="absolute bottom-3 left-0 right-0 flex justify-center pointer-events-none">
-                    <span className="bg-black/60 backdrop-blur-sm text-white text-xs font-medium px-3 py-1.5 rounded-full">
-                      {modelLabel(allSlides[selectedImageIndex].src)}
+                  <div className="absolute bottom-3.5 left-0 right-0 flex justify-center pointer-events-none px-4">
+                    <span className="bg-black/65 backdrop-blur-md border border-white/10 text-white text-xs font-medium px-3.5 py-1.5 rounded-full">
+                      {modelLabel(allSlides[selectedImageIndex].src)} · Drag to
+                      rotate
                     </span>
                   </div>
                 </div>
               ) : (
                 <div
-                  className="relative bg-secondary rounded-xl overflow-hidden aspect-square cursor-zoom-in group"
+                  className="relative bg-card border border-border/70 rounded-2xl overflow-hidden aspect-square cursor-zoom-in group shadow-card"
                   onClick={() => {
-                    const imgIndex = allImages.indexOf(allSlides[selectedImageIndex]?.src);
+                    const imgIndex = allImages.indexOf(
+                      allSlides[selectedImageIndex]?.src
+                    );
                     handleOpenLightbox(imgIndex >= 0 ? imgIndex : 0);
                   }}
                 >
                   <Image
                     src={resolveImageSrc(allSlides[selectedImageIndex]?.src)}
                     alt={product.name}
-                    width={600}
-                    height={600}
-                    className="w-full h-full object-cover smooth-transition group-hover:scale-[1.02]"
+                    width={800}
+                    height={800}
+                    className="w-full h-full object-cover smooth-transition duration-300 group-hover:scale-[1.02]"
                     priority
                     onError={() =>
                       handleImageError(allSlides[selectedImageIndex]?.src)
                     }
                   />
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 smooth-transition" />
-                  <div className="absolute bottom-3 right-3 bg-black/50 backdrop-blur-sm text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 smooth-transition">
-                    <ZoomIn size={18} strokeWidth={1.5} />
+                  <div className="absolute bottom-3.5 right-3.5 bg-background/90 backdrop-blur-md border border-border/70 text-foreground p-2.5 rounded-xl opacity-80 sm:opacity-0 sm:group-hover:opacity-100 smooth-transition shadow-sm">
+                    <ZoomIn size={17} strokeWidth={1.75} />
                   </div>
+
+                  {/* Quick Prev/Next on main stage */}
+                  {allSlides.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedImageIndex((prev) =>
+                            prev > 0 ? prev - 1 : allSlides.length - 1
+                          );
+                        }}
+                        className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-background/85 backdrop-blur-md border border-border/70 text-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 smooth-transition hover:bg-background shadow-sm"
+                        aria-label="Previous slide"
+                      >
+                        <ChevronLeft size={18} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedImageIndex((prev) =>
+                            prev < allSlides.length - 1 ? prev + 1 : 0
+                          );
+                        }}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-background/85 backdrop-blur-md border border-border/70 text-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 smooth-transition hover:bg-background shadow-sm"
+                        aria-label="Next slide"
+                      >
+                        <ChevronRight size={18} />
+                      </button>
+                    </>
+                  )}
                 </div>
               )}
 
               {/* Thumbnails */}
               {allSlides.length > 1 && (
-                <div className="flex gap-2 overflow-x-auto pb-1">
+                <div className="flex gap-2.5 overflow-x-auto pb-1 scrollbar-hide">
                   {allSlides.map((slide, idx) => (
                     <button
                       key={idx}
                       onClick={() => setSelectedImageIndex(idx)}
-                      className={`relative w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden smooth-transition ring-2 ${
+                      className={`relative w-18 h-18 sm:w-20 sm:h-20 flex-shrink-0 rounded-xl overflow-hidden smooth-transition border-2 ${
                         idx === selectedImageIndex
-                          ? "ring-primary opacity-100"
-                          : "ring-transparent opacity-60 hover:opacity-100"
+                          ? "border-primary opacity-100 shadow-sm"
+                          : "border-transparent opacity-60 hover:opacity-100"
                       }`}
                     >
                       {slide.type === "model" ? (
-                        <div className="w-full h-full bg-slate-700 flex flex-col items-center justify-center gap-0.5 px-1">
-                          <Box size={14} strokeWidth={1.5} className="text-white/80 flex-shrink-0" />
-                          <span className="text-[8px] leading-tight font-medium text-white text-center line-clamp-2">
+                        <div className="w-full h-full bg-slate-800 flex flex-col items-center justify-center gap-1 px-1.5">
+                          <Box
+                            size={15}
+                            strokeWidth={1.75}
+                            className="text-emerald-400 flex-shrink-0"
+                          />
+                          <span className="text-[9px] leading-tight font-mono font-medium text-white text-center line-clamp-2">
                             {modelLabel(slide.src)}
                           </span>
                         </div>
@@ -512,25 +665,57 @@ export default function ProductClient({ params }: ProductClientProps) {
               )}
             </div>
 
-            {/* Details */}
-            <div className="flex flex-col">
-              <p className="text-2xs uppercase tracking-widest text-muted-foreground mb-2 font-medium">
-                {product.category}
-              </p>
+            {/* Right: Product Info & Purchase Studio */}
+            <div className="lg:col-span-6 flex flex-col">
+              {/* Tags */}
+              <div className="flex flex-wrap items-center gap-2 mb-3">
+                <Link
+                  href={
+                    categorySlug
+                      ? `/products?category=${categorySlug}`
+                      : "/products"
+                  }
+                  className="px-2.5 py-1 rounded-lg bg-primary/10 text-primary text-[11px] font-mono font-semibold uppercase tracking-wider hover:bg-primary/15 smooth-transition"
+                >
+                  {product.category}
+                </Link>
+                {product.game && (
+                  <span className="px-2.5 py-1 rounded-lg bg-secondary text-foreground text-[11px] font-medium border border-border/60">
+                    For {product.game}
+                  </span>
+                )}
+              </div>
 
-              <h1 className="font-serif text-3xl sm:text-4xl text-foreground mb-3">
+              <h1 className="font-display text-3xl sm:text-4xl text-foreground mb-4 leading-tight">
                 {displayName}
               </h1>
 
-              <p className="text-2xl font-semibold text-foreground mb-6 tabular-nums">
-                ₹{displayPrice.toLocaleString("en-IN")}
-              </p>
+              {/* Price + Shipping Status */}
+              <div className="flex flex-wrap items-baseline justify-between gap-3 pb-6 mb-6 border-b border-border/70">
+                <p className="text-3xl font-mono font-bold text-foreground tabular-nums">
+                  ₹{displayPrice.toLocaleString("en-IN")}
+                </p>
+                {freeShippingRemaining === 0 ? (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 text-xs font-medium">
+                    <Truck size={13} />
+                    Qualifies for free shipping
+                  </span>
+                ) : (
+                  <span className="text-xs text-muted-foreground">
+                    Add{" "}
+                    <span className="font-mono font-semibold text-foreground">
+                      ₹{freeShippingRemaining.toLocaleString("en-IN")}
+                    </span>{" "}
+                    for free shipping
+                  </span>
+                )}
+              </div>
 
               {/* Variant Selector */}
               {variants && variants.length > 0 && (
                 <div className="mb-6">
-                  <h3 className="text-xs font-semibold text-foreground uppercase tracking-wider mb-3 font-sans">
-                    Variant
+                  <h3 className="text-[11px] font-mono font-semibold text-foreground uppercase tracking-widest mb-2.5">
+                    Select Variant
                   </h3>
                   {variants.length <= 5 ? (
                     <div className="flex flex-wrap gap-2">
@@ -541,10 +726,10 @@ export default function ProductClient({ params }: ProductClientProps) {
                             setSelectedVariantIndex(idx);
                             setSelectedImageIndex(0);
                           }}
-                          className={`px-4 py-2 rounded-lg text-sm font-medium smooth-transition border ${
+                          className={`px-4 py-2.5 rounded-xl text-sm font-medium smooth-transition border ${
                             idx === selectedVariantIndex
                               ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                              : "bg-secondary/60 text-foreground border-border hover:bg-secondary hover:border-border/80"
+                              : "bg-card text-foreground border-border hover:border-primary/40 hover:bg-secondary/60"
                           }`}
                         >
                           {v.subname}
@@ -564,42 +749,56 @@ export default function ProductClient({ params }: ProductClientProps) {
                 </div>
               )}
 
-              <div className="text-sm text-muted-foreground mb-6 leading-relaxed space-y-2">
-                {displayDescription.split("\n").filter(Boolean).map((para, i) => (
-                  <p key={i}>{para}</p>
-                ))}
+              {/* Description */}
+              <div className="text-sm sm:text-base text-muted-foreground mb-6 leading-relaxed space-y-2.5">
+                {displayDescription
+                  .split("\n")
+                  .filter(Boolean)
+                  .map((para, i) => (
+                    <p key={i}>{para}</p>
+                  ))}
               </div>
 
               {/* Color Selector */}
               {product.showColorOption && (
-                <div className="mb-6">
-                  <div className="flex items-center gap-2 mb-3">
-                    <h3 className="text-xs font-semibold text-foreground uppercase tracking-wider font-sans">
-                      Color
+                <div className="mb-6 p-4 rounded-2xl bg-card border border-border/70">
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <h3 className="text-[11px] font-mono font-semibold text-foreground uppercase tracking-widest flex items-center gap-1.5">
+                      <Palette size={13} className="text-primary" />
+                      Filament Color
                     </h3>
-                    <span className="text-xs text-muted-foreground">
-                      — {colors.find((c) => c.id === selectedColor)?.name}
+                    <span className="text-xs font-semibold text-foreground">
+                      {colors.find((c) => c.id === selectedColor)?.name}
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-2.5">
                     {colors
-                      .filter((color) => color.id !== "assorted" || product.showAssortedColor)
+                      .filter(
+                        (color) =>
+                          color.id !== "assorted" || product.showAssortedColor
+                      )
                       .map((color) => {
                         const isGradient = color.hex.includes("gradient");
+                        const active = selectedColor === color.id;
                         return (
                           <button
                             key={color.id}
+                            type="button"
                             onClick={() => setSelectedColor(color.id)}
                             className={`relative w-9 h-9 flex-shrink-0 rounded-full smooth-transition ${
-                              selectedColor === color.id
-                                ? "ring-2 ring-primary ring-offset-2 ring-offset-background scale-110"
+                              active
+                                ? "ring-2 ring-primary ring-offset-2 ring-offset-card scale-110"
                                 : "ring-1 ring-border hover:scale-105"
                             }`}
-                            style={isGradient ? { background: color.hex } : { backgroundColor: color.hex }}
+                            style={
+                              isGradient
+                                ? { background: color.hex }
+                                : { backgroundColor: color.hex }
+                            }
                             aria-label={`Select ${color.name}`}
                             title={color.name}
                           >
-                            {selectedColor === color.id && (
+                            {active && (
                               <Check
                                 size={14}
                                 strokeWidth={3}
@@ -617,16 +816,107 @@ export default function ProductClient({ params }: ProductClientProps) {
                 </div>
               )}
 
-              {/* Specs */}
-              <div className="bg-secondary/60 border border-border/40 rounded-xl p-5 mb-8">
-                <h3 className="text-xs font-semibold text-foreground uppercase tracking-wider mb-3 font-sans">
+              {/* Customization Input */}
+              {product.customizable && (
+                <div className="mb-6">
+                  <label
+                    htmlFor="customization"
+                    className="block text-[11px] font-mono font-semibold text-foreground uppercase tracking-widest mb-2"
+                  >
+                    Custom Notes / Personalization
+                  </label>
+                  <textarea
+                    id="customization"
+                    value={customization}
+                    onChange={(e) => setCustomization(e.target.value)}
+                    placeholder={product.customizable}
+                    rows={3}
+                    className="w-full rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/50 smooth-transition resize-none"
+                  />
+                </div>
+              )}
+
+              {/* Add to Cart / Out of Stock */}
+              {product.outOfStock ? (
+                <div className="mb-6 space-y-3">
+                  <div className="bg-destructive/10 border border-destructive/25 rounded-xl px-4 py-3 flex items-center gap-2">
+                    <span className="text-sm font-semibold text-destructive">
+                      Currently Out of Stock
+                    </span>
+                  </div>
+                  <button
+                    onClick={openRequest}
+                    className="w-full py-3.5 rounded-xl text-sm font-semibold smooth-transition flex items-center justify-center gap-2 bg-secondary text-foreground hover:bg-secondary/80 border border-border"
+                  >
+                    <MessageCircle size={16} strokeWidth={2} />
+                    Request Restock on WhatsApp
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-stretch gap-3 mb-6">
+                  <div className="flex items-center border border-border bg-card rounded-xl">
+                    <button
+                      type="button"
+                      onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                      className="px-3.5 py-3 text-muted-foreground hover:text-foreground hover:bg-secondary smooth-transition rounded-l-xl"
+                      aria-label="Decrease quantity"
+                    >
+                      <Minus size={15} />
+                    </button>
+                    <input
+                      type="number"
+                      value={quantity}
+                      onChange={(e) =>
+                        setQuantity(Math.max(1, parseInt(e.target.value) || 1))
+                      }
+                      className="w-11 text-center py-3 border-x border-border bg-transparent text-foreground text-sm font-mono font-semibold tabular-nums focus:outline-none"
+                      min="1"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setQuantity(quantity + 1)}
+                      className="px-3.5 py-3 text-muted-foreground hover:text-foreground hover:bg-secondary smooth-transition rounded-r-xl"
+                      aria-label="Increase quantity"
+                    >
+                      <Plus size={15} />
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleAddToCart}
+                    className={`flex-1 py-3.5 px-6 rounded-xl text-sm font-semibold smooth-transition flex items-center justify-center gap-2 shadow-glow ${
+                      isAdded
+                        ? "bg-emerald-600 text-white"
+                        : "bg-primary text-primary-foreground hover:bg-primary/90"
+                    }`}
+                  >
+                    {isAdded ? (
+                      <>
+                        <Check size={17} strokeWidth={2.5} />
+                        Added to Cart
+                      </>
+                    ) : (
+                      <>
+                        <ShoppingCart size={17} strokeWidth={2} />
+                        Add to Cart — ₹
+                        {(displayPrice * quantity).toLocaleString("en-IN")}
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+
+              {/* Specifications Bento */}
+              <div className="bg-card border border-border/70 rounded-2xl p-5 mb-5 shadow-card">
+                <h3 className="text-[11px] font-mono font-semibold text-foreground uppercase tracking-widest mb-3.5">
                   Specifications
                 </h3>
-                <div className="space-y-2.5">
+                <div className="divide-y divide-border/50">
                   {Object.entries(product.specs).map(([key, value]) => (
                     <div
                       key={key}
-                      className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-0.5 sm:gap-4 text-sm"
+                      className="py-2.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-0.5 sm:gap-4 text-sm"
                     >
                       <span className="text-muted-foreground capitalize flex-shrink-0">
                         {key}
@@ -639,129 +929,106 @@ export default function ProductClient({ params }: ProductClientProps) {
                 </div>
               </div>
 
-              {/* Customization Input */}
-              {product.customizable && (
-                <div className="mb-6">
-                  <label
-                    htmlFor="customization"
-                    className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-2 font-sans"
-                  >
-                    Customization
-                  </label>
-                  <textarea
-                    id="customization"
-                    value={customization}
-                    onChange={(e) => setCustomization(e.target.value)}
-                    placeholder={product.customizable}
-                    rows={3}
-                    className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 smooth-transition resize-none"
+              {/* Trust & Care Strip */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-secondary/40 border border-border/60">
+                  <ShieldCheck
+                    size={16}
+                    className="text-primary mt-0.5 flex-shrink-0"
                   />
-                </div>
-              )}
-
-              {/* Add to Cart */}
-              {product.outOfStock ? (
-                <div className="mb-6 space-y-3">
-                  <div className="bg-destructive/5 border border-destructive/20 rounded-lg px-4 py-3 flex items-center gap-2">
-                    <span className="text-sm font-medium text-destructive">
-                      Currently Out of Stock
-                    </span>
+                  <div>
+                    <p className="font-semibold text-foreground">
+                      Ships in {config.shippingDays} business days
+                    </p>
+                    <p className="text-muted-foreground mt-0.5">
+                      Safely packed for pan-India delivery
+                    </p>
                   </div>
-                  <button
-                    onClick={openRequest}
-                    className="w-full py-3 rounded-lg text-sm font-medium smooth-transition flex items-center justify-center gap-2 bg-secondary text-foreground hover:bg-secondary/80 border border-border"
-                  >
-                    <MessageCircle size={16} strokeWidth={2} />
-                    Request When Available
-                  </button>
                 </div>
-              ) : (
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="flex items-center border border-border rounded-lg">
-                    <button
-                      onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                      className="px-3 py-2.5 text-sm text-muted-foreground hover:text-foreground hover:bg-secondary smooth-transition rounded-l-lg"
-                    >
-                      -
-                    </button>
-                    <input
-                      type="number"
-                      value={quantity}
-                      onChange={(e) =>
-                        setQuantity(Math.max(1, parseInt(e.target.value) || 1))
-                      }
-                      className="w-12 text-center py-2.5 border-x border-border bg-background text-foreground text-sm font-medium tabular-nums focus:outline-none"
-                      min="1"
-                    />
-                    <button
-                      onClick={() => setQuantity(quantity + 1)}
-                      className="px-3 py-2.5 text-sm text-muted-foreground hover:text-foreground hover:bg-secondary smooth-transition rounded-r-lg"
-                    >
-                      +
-                    </button>
+                <Link
+                  href="/guide"
+                  className="flex items-start gap-2.5 p-3.5 rounded-xl bg-secondary/40 border border-border/60 hover:border-primary/40 smooth-transition"
+                >
+                  <BookOpen
+                    size={16}
+                    className="text-primary mt-0.5 flex-shrink-0"
+                  />
+                  <div>
+                    <p className="font-semibold text-foreground">
+                      Insert Care Guide
+                    </p>
+                    <p className="text-muted-foreground mt-0.5">
+                      Tips for storing &amp; cleaning PLA
+                    </p>
                   </div>
-
-                  <button
-                    onClick={handleAddToCart}
-                    className={`flex-1 py-3 rounded-lg text-sm font-medium smooth-transition flex items-center justify-center gap-2 ${
-                      isAdded
-                        ? "bg-emerald-600 text-white"
-                        : "bg-primary text-primary-foreground hover:bg-primary/90"
-                    }`}
-                  >
-                    {isAdded ? (
-                      <>
-                        <Check size={16} strokeWidth={2} />
-                        Added to Cart
-                      </>
-                    ) : (
-                      <>
-                        <ShoppingCart size={16} strokeWidth={2} />
-                        Add to Cart
-                      </>
-                    )}
-                  </button>
-                </div>
-              )}
-
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Truck size={14} strokeWidth={1.75} />
-                <span>
-                  Free shipping on orders over ₹1,000. Ships within 4-5 business
-                  days.
-                </span>
+                </Link>
               </div>
             </div>
           </div>
         </div>
       </div>
 
+      {/* Related Products */}
+      {relatedProducts.length > 0 && (
+        <section className="section-padding border-t border-border/60 bg-secondary/20">
+          <div className="page-container max-w-6xl">
+            <div className="flex items-end justify-between gap-4 mb-7">
+              <div>
+                <span className="inline-block font-mono text-[11px] font-semibold uppercase tracking-widest text-primary mb-1.5">
+                  More for your table
+                </span>
+                <h2 className="font-display text-2xl sm:text-3xl text-foreground">
+                  You Might Also Like
+                </h2>
+              </div>
+              <Link
+                href="/products"
+                className="text-sm font-semibold text-primary hover:text-primary/80 smooth-transition"
+              >
+                View catalog &rarr;
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
+              {relatedProducts.map((item) => (
+                <ProductCard
+                  key={item.id}
+                  id={item.id}
+                  name={item.name}
+                  price={item.price}
+                  image={item.image}
+                  category={item.category}
+                  outOfStock={item.outOfStock}
+                  has3d={item.images.some((s) => isModelFile(s))}
+                  customizable={Boolean(item.customizable)}
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Custom Request CTA */}
-      <div className="border-t border-border/60 bg-secondary/20">
-        <div className="page-container max-w-5xl py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl mx-auto text-center">
-            <div className="w-11 h-11 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+      <div className="border-t border-border/60">
+        <div className="page-container max-w-4xl py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
+          <div className="rounded-3xl bg-card border border-border/80 p-6 sm:p-10 text-center shadow-card">
+            <div className="w-11 h-11 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
               <Sparkles size={20} className="text-primary" strokeWidth={1.75} />
             </div>
-            <h2 className="font-serif text-2xl sm:text-3xl text-foreground mb-3">
+            <h2 className="font-display text-2xl sm:text-3xl text-foreground mb-3">
               Looking for Something Different?
             </h2>
-            <p className="text-sm text-muted-foreground leading-relaxed mb-3 max-w-lg mx-auto">
-              Hi, I&apos;m Rajat — the person behind Tabletop Re-Boxing. I understand that every board game collection is unique. If you need a custom color, a different size, or an insert for a game we haven&apos;t listed yet — I&apos;d love to help. Every piece is handcrafted with care, and I&apos;m always happy to work with you on something special.
-            </p>
             <p className="text-sm text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
-              Just tell me what you have in mind, and I&apos;ll get back to you with a quote and timeline. No obligation, no pressure — just a friendly conversation.
+              Need a custom filament color, space for sleeved cards, or an
+              insert for a game not listed yet? Message Rajat directly and
+              we&apos;ll share a quote and timeline.
             </p>
             <button
               onClick={openRequest}
-              className="inline-flex items-center justify-center gap-2 bg-primary/10 backdrop-blur-md text-primary border border-primary/20 shadow-sm hover:bg-primary/15 hover:shadow-md px-6 py-3 rounded-lg text-sm font-medium smooth-transition group"
+              className="inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-xl text-sm font-semibold smooth-transition shadow-sm"
             >
-              <MessageCircle size={16} strokeWidth={2} className="group-hover:scale-110 smooth-transition" />
-              Send Us a Custom Request
+              <MessageCircle size={16} strokeWidth={2} />
+              Send a Custom Request
             </button>
-            <p className="text-[11px] text-muted-foreground mt-3">
-              Opens WhatsApp — we usually respond within a few hours
-            </p>
           </div>
         </div>
       </div>

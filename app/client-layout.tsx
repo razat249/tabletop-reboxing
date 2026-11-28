@@ -22,22 +22,36 @@ export default function ClientLayout({
   const [isRequestOpen, setIsRequestOpen] = useState(false);
 
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="system"
+      enableSystem
+      disableTransitionOnChange
+    >
       <CartProvider>
         <RequestProvider onOpen={() => setIsRequestOpen(true)}>
           <AnimatedBackground />
-          <div className="relative z-[1]">
+          <div className="relative z-[1] flex min-h-screen flex-col">
             <AnnouncementBanner />
-            <Header onCartClick={() => setIsCartOpen(true)} onRequestClick={() => setIsRequestOpen(true)} />
             <CustomRequestBar onRequestClick={() => setIsRequestOpen(true)} />
+            <Header
+              onCartClick={() => setIsCartOpen(true)}
+              onRequestClick={() => setIsRequestOpen(true)}
+            />
             <CartSidebar
               isOpen={isCartOpen}
               onClose={() => setIsCartOpen(false)}
             />
-            <main>{children}</main>
+            <main className="flex-1">{children}</main>
             <Footer />
-            <FloatingCartBar onCartClick={() => setIsCartOpen(true)} />
-            <RequestModal isOpen={isRequestOpen} onClose={() => setIsRequestOpen(false)} />
+            <FloatingCartBar
+              onCartClick={() => setIsCartOpen(true)}
+              isHidden={isCartOpen}
+            />
+            <RequestModal
+              isOpen={isRequestOpen}
+              onClose={() => setIsRequestOpen(false)}
+            />
           </div>
         </RequestProvider>
       </CartProvider>

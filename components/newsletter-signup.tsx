@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Mail, Check } from "lucide-react";
+import { Mail, Check, ArrowRight } from "lucide-react";
 
 export default function NewsletterSignup() {
   const [email, setEmail] = useState("");
@@ -27,19 +27,28 @@ export default function NewsletterSignup() {
   };
 
   return (
-    <div className="bg-card border border-border/60 rounded-xl p-8 md:p-10 shadow-card text-center">
-      <div className="max-w-md mx-auto">
-        <h3 className="font-serif text-2xl sm:text-3xl text-foreground mb-2">
-          Stay Updated
-        </h3>
-        <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
-          Get exclusive offers and updates on new board game components
-          delivered to your inbox.
-        </p>
+    <div className="relative overflow-hidden rounded-3xl border border-border/80 bg-card p-6 sm:p-10 shadow-card">
+      <div
+        className="absolute -right-20 -top-20 w-64 h-64 rounded-full bg-primary/10 blur-3xl pointer-events-none"
+        aria-hidden
+      />
+      <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 lg:gap-10">
+        <div className="max-w-md">
+          <span className="inline-block text-[11px] font-mono font-semibold uppercase tracking-widest text-primary mb-2">
+            Workshop Dispatch
+          </span>
+          <h3 className="font-display text-2xl sm:text-3xl text-foreground mb-2">
+            New inserts &amp; game drops, straight to your inbox
+          </h3>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            Occasional updates when we launch inserts for new board games,
+            print-and-play editions, or limited color runs.
+          </p>
+        </div>
 
         <form
           onSubmit={handleSubmit}
-          className="flex flex-col sm:flex-row gap-2.5"
+          className="flex flex-col sm:flex-row gap-2.5 w-full lg:max-w-md"
         >
           <div className="relative flex-1">
             <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -47,31 +56,34 @@ export default function NewsletterSignup() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="Enter your email"
+              placeholder="you@example.com"
               required
-              className="w-full bg-background border border-border rounded-lg pl-10 pr-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/40 smooth-transition"
+              className="w-full bg-background border border-border rounded-xl pl-10 pr-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/50 smooth-transition"
             />
           </div>
           <button
             type="submit"
             disabled={isLoading || success}
-            className="bg-primary text-primary-foreground px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-primary/90 smooth-transition disabled:opacity-50 flex items-center justify-center gap-2 whitespace-nowrap"
+            className="bg-primary text-primary-foreground px-5 py-3 rounded-xl text-sm font-semibold hover:bg-primary/90 smooth-transition disabled:opacity-60 inline-flex items-center justify-center gap-2 whitespace-nowrap shadow-sm"
           >
             {success ? (
               <>
-                <Check size={16} strokeWidth={2} />
+                <Check size={16} strokeWidth={2.5} />
                 Subscribed
               </>
             ) : isLoading ? (
               "Subscribing..."
             ) : (
-              "Subscribe"
+              <>
+                Subscribe
+                <ArrowRight size={15} strokeWidth={2} />
+              </>
             )}
           </button>
         </form>
-
-        {error && <p className="text-destructive text-xs mt-3">{error}</p>}
       </div>
+
+      {error && <p className="text-destructive text-xs mt-3">{error}</p>}
     </div>
   );
 }

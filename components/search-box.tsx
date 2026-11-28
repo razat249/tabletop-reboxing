@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Search, ArrowRight } from "lucide-react";
+import { Search, ArrowRight, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -9,6 +9,7 @@ export interface SearchSuggestion {
   id: string;
   name: string;
   category: string;
+  game?: string;
   price: number;
   image: string;
 }
@@ -20,6 +21,8 @@ interface SearchBoxProps {
   placeholder?: string;
   compact?: boolean;
   variant?: "default" | "hero";
+  value?: string;
+  enableShortcut?: boolean;
 }
 
 export default function SearchBox({
@@ -29,32 +32,50 @@ export default function SearchBox({
   placeholder = "Search board game components...",
   compact = false,
   variant = "default",
+  value,
+  enableShortcut = false,
 }: SearchBoxProps) {
-  const [query, setQuery] = useState("");
+  const [internalQuery, setInternalQuery] = useState("");
+  const query = value !== undefined ? value : internalQuery;
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const setQuery = (val: string) => {
+    if (value === undefined) setInternalQuery(val);
+  };
+
   const filtered = suggestions
     ? suggestions
-        .filter(
-          (item) =>
-            query.length >= 1 &&
-            (item.name.toLowerCase().includes(query.toLowerCase()) ||
-              item.category.toLowerCase().includes(query.toLowerCase()))
-        )
+        .filter((item) => {
+          if (query.trim().length < 1) return false;
+          const q = query.toLowerCase();
+          return (
+            item.name.toLowerCase().includes(q) ||
+            item.category.toLowerCase().includes(q) ||
+            (item.game && item.game.toLowerCase().includes(q))
+          );
+        })
         .slice(0, 6)
     : [];
 
   const showDropdown = isOpen && query.length >= 1 && filtered.length > 0;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    setQuery(value);
+    const val = e.target.value;
+    setQuery(val);
     setActiveIndex(-1);
     setIsOpen(true);
-    onChange?.(value);
+    onChange?.(val);
+  };
+
+  const handleClear = () => {
+    setQuery("");
+    setActiveIndex(-1);
+    setIsOpen(false);
+    onChange?.("");
+    inputRef.current?.focus();
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -100,28 +121,41 @@ export default function SearchBox({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  useEffect(() => {
+    if (!enableShortcut) return;
+    const handleGlobalKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        inputRef.current?.focus();
+        setIsOpen(true);
+      }
+    };
+    window.addEventListener("keydown", handleGlobalKey);
+    return () => window.removeEventListener("keydown", handleGlobalKey);
+  }, [enableShortcut]);
+
   const inputSizeClasses = compact
-    ? "pl-9 pr-3 py-2 text-sm"
+    ? "pl-9 pr-14 py-2 text-sm"
     : variant === "hero"
-      ? "pl-14 pr-5 py-[1.125rem] text-base"
-      : "pl-11 pr-4 py-3 text-sm";
+      ? "pl-12 pr-12 py-3.5 sm:py-4 text-sm sm:text-base"
+      : "pl-10 pr-10 py-2.5 text-sm";
 
   const iconSizeClasses = compact
     ? "left-3 w-4 h-4"
     : variant === "hero"
-      ? "left-5 w-5 h-5"
-      : "left-4 w-[1.125rem] h-[1.125rem]";
+      ? "left-4 w-[1.125rem] h-[1.125rem]"
+      : "left-3.5 w-4 h-4";
 
   const heroClasses =
     variant === "hero"
-      ? "shadow-lg border-border/80 bg-background/95 backdrop-blur-sm focus:ring-primary/40 focus:border-primary/50 focus:shadow-xl focus:shadow-primary/5"
+      ? "shadow-elevated border-border bg-card/95 backdrop-blur-md focus:ring-primary/25 focus:border-primary/50"
       : "shadow-card";
 
   return (
     <div ref={wrapperRef} className="relative w-full">
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} className="relative">
         <Search
-          className={`absolute top-1/2 -translate-y-1/2 text-muted-foreground z-10 ${iconSizeClasses}`}
+          className={`absolute top-1/2 -translate-y-1/2 text-muted-foreground z-10 pointer-events-none ${iconSizeClasses}`}
         />
         <input
           ref={inputRef}
@@ -137,21 +171,36 @@ export default function SearchBox({
           aria-activedescendant={
             activeIndex >= 0 ? `suggestion-${activeIndex}` : undefined
           }
-          className={`w-full bg-card border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/40 smooth-transition ${inputSizeClasses} ${heroClasses} ${
+          className={`w-full bg-card border border-border text-foreground placeholder:text-muted-foreground/80 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/50 smooth-transition ${inputSizeClasses} ${heroClasses} ${
             showDropdown
-              ? "rounded-t-xl rounded-b-none border-b-transparent"
-              : "rounded-xl"
+              ? "rounded-t-2xl rounded-b-none border-b-transparent"
+              : "rounded-2xl"
           }`}
         />
+
+        {query ? (
+          <button
+            type="button"
+            onClick={handleClear}
+            aria-label="Clear search"
+            className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary smooth-transition"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        ) : enableShortcut && compact ? (
+          <kbd className="hidden lg:inline-flex items-center gap-0.5 absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-mono font-medium text-muted-foreground bg-secondary/80 border border-border rounded-md pointer-events-none">
+            ⌘K
+          </kbd>
+        ) : null}
       </form>
 
       {/* Suggestions Dropdown */}
       {showDropdown && (
         <div
           role="listbox"
-          className="absolute z-[100] w-full bg-card border border-t-0 border-border rounded-b-xl shadow-card-hover overflow-hidden"
+          className="absolute z-[100] w-full bg-popover border border-t-0 border-border rounded-b-2xl shadow-card-hover overflow-hidden"
         >
-          <ul className="py-1">
+          <ul className="py-1.5 divide-y divide-border/40">
             {filtered.map((item, index) => (
               <li
                 key={item.id}
@@ -171,7 +220,7 @@ export default function SearchBox({
                       : "hover:bg-secondary/60"
                   }`}
                 >
-                  <div className="relative w-10 h-10 rounded-lg overflow-hidden flex-shrink-0 bg-secondary">
+                  <div className="relative w-10 h-10 rounded-xl overflow-hidden flex-shrink-0 bg-secondary border border-border/50">
                     <Image
                       src={item.image}
                       alt={item.name}
@@ -183,11 +232,11 @@ export default function SearchBox({
                     <p className="text-sm font-medium text-foreground truncate">
                       {item.name}
                     </p>
-                    <p className="text-2xs text-muted-foreground uppercase tracking-wider">
+                    <p className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider truncate">
                       {item.category}
                     </p>
                   </div>
-                  <span className="text-sm font-medium text-foreground tabular-nums flex-shrink-0">
+                  <span className="text-sm font-mono font-semibold text-foreground tabular-nums flex-shrink-0">
                     ₹{item.price.toLocaleString("en-IN")}
                   </span>
                 </Link>
@@ -195,18 +244,17 @@ export default function SearchBox({
             ))}
           </ul>
 
-          {/* View all results link */}
-          <div className="border-t border-border/60">
+          <div className="border-t border-border/60 bg-secondary/30">
             <button
               type="button"
               onClick={() => {
                 setIsOpen(false);
                 onSearch(query);
               }}
-              className="flex items-center justify-center gap-1.5 w-full px-4 py-2.5 text-xs font-medium text-primary hover:bg-secondary/60 smooth-transition"
+              className="flex items-center justify-center gap-1.5 w-full px-4 py-2.5 text-xs font-semibold text-primary hover:bg-secondary/70 smooth-transition"
             >
               View all results for &ldquo;{query}&rdquo;
-              <ArrowRight size={12} strokeWidth={2} />
+              <ArrowRight size={13} strokeWidth={2} />
             </button>
           </div>
         </div>
